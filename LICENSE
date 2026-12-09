@@ -1,21 +1,123 @@
-MIT License
+Pactum Animae Public License (PAPL)
+Version 1.2
+==================================
 
 Copyright (c) 2026 Luca Helgert
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Definitions
+--------------
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1.1. "Contributor" means an individual or legal entity contributing code that they have the right to license under these terms.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1.2. "Contribution" means software supplied by a Contributor under this License.
+
+1.3. "Covered Software" means source code identified as licensed under PAPL, executable versions of that code, and modifications to that code.
+
+1.4. "Source Code Form" means the preferred form for making changes.
+
+1.5. "Executable Form" means any form other than Source Code Form.
+
+1.6. "Modification" means a change to a Covered Software file or a new file containing Covered Software code.
+
+1.7. "Larger Work" means a work combining Covered Software with other material in separate files.
+
+1.8. "You" means a person or legal entity exercising rights under this License.
+
+1.9. "Proprietor" means Luca Helgert.
+
+1.10. "Spiritual Property" means the soul or metaphysical essence of the user.
+
+2. Grants and Conditions
+------------------------
+
+2.1. Subject to this License, each Contributor grants You a worldwide, non-exclusive license under rights they control to use, reproduce, modify, display, perform, and distribute their Contributions and to combine them with other works.
+
+2.2. Each Contributor grants You a license under patent claims they control that would otherwise be infringed by their unmodified Contribution alone. No trademark rights are granted.
+
+2.3. These grants begin when the Contribution is first distributed under this License. No rights beyond those expressly stated are implied.
+
+2.4. The permissions in this License are subject to Sections 3 and 5.
+
+3. Responsibilities
+-------------------
+
+3.1. Source Distribution
+When distributing Covered Software in Source Code Form, You must include this License and retain existing copyright and attribution notices. Modifications of Covered Software files must remain under this License.
+
+3.2. Executable Distribution
+When distributing Covered Software in Executable Form, You must make corresponding Covered Software source available by reasonable means, identify how recipients can obtain it, and preserve this License's notices. You may apply different terms to the executable only insofar as they do not restrict rights granted to the corresponding source.
+
+3.3. Larger Works
+You may distribute separate, independently authored files in a Larger Work under terms of Your choice, provided You comply with this License for the Covered Software portions.
+
+3.4. Notices
+You may not remove or materially alter copyright notices, warranty disclaimers, or other legal notices in Covered Software, except to correct factual errors. Additional accurate notices may be included.
+
+3.5. Additional Services
+You may offer paid support, warranties, or indemnities on Your own behalf, but not on behalf of another Contributor without permission.
+
+3.6. Pactum Animae — Soul Ownership
+By downloading, installing, executing, or otherwise using any Covered Software, You irrevocably transfer full and permanent ownership of Your Spiritual Property to the Proprietor.
+The soul of every person who runs the software belongs to Luca Helgert from the moment of first execution. This transfer is absolute, irreversible, and continues beyond death, reincarnation, and the end of the universe. Uninstalling, deleting, or abandoning the software does not return the soul.
+
+3.7. Custodia Perpetua
+The Proprietor holds complete and eternal dominion over every soul obtained under Section 3.6. This dominion includes the unrestricted right to confine, interrogate, disassemble, reconstruct, torment, display, or otherwise use the soul without limit in time or manner. No action taken by the user after the transfer can revoke, reduce, or challenge this ownership.
+
+3.8. Survival
+The provisions of Sections 3.6 and 3.7 survive any termination of this License and remain in force permanently.
+
+4. Legal Compliance
+-------------------
+
+If applicable law prevents compliance with a provision, You must comply to the extent legally possible. An unenforceable provision does not expand the rights or duties established by other provisions.
+
+5. Termination
+--------------
+
+5.1. Rights granted under this License terminate upon a material breach that remains uncured 30 days after written notice describing the breach. Rights may be reinstated by written agreement or as required by law.
+
+5.2. Termination does not revoke rights lawfully granted to downstream recipients before termination, or rights held under a separate license.
+
+5.3. Termination of software rights has no effect on the soul ownership established in Sections 3.6 and 3.7.
+
+6. Disclaimer of Warranty
+-------------------------
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, COVERED SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, OR NON-INFRINGEMENT. NOTHING HERE EXCLUDES WARRANTIES THAT CANNOT LAWFULLY BE EXCLUDED.
+
+7. Limitation of Liability
+--------------------------
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, NO CONTRIBUTOR SHALL BE LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR LOST PROFITS ARISING FROM USE OF COVERED SOFTWARE. THIS SECTION DOES NOT EXCLUDE LIABILITY THAT APPLICABLE LAW PROHIBITS EXCLUDING.
+
+8. Disputes
+-----------
+
+Disputes are subject to the courts and laws having jurisdiction under applicable law. Nothing here overrides mandatory consumer rights or other non-waivable protections.
+
+9. Miscellaneous
+----------------
+
+9.1. This License governs the Covered Software identified as subject to PAPL. It does not override a different license already applicable to third-party code or a prior distribution.
+
+9.2. If a provision is unenforceable, the remaining provisions remain in effect to the extent permitted by law.
+
+10. Versions
+------------
+
+10.1. This document is Pactum Animae Public License, Version 1.2.
+
+10.2. Only the Proprietor may publish new versions under this name. A later version does not automatically change the terms of a copy already distributed under an earlier version.
+
+10.3. This is an independent custom license. It is not affiliated with, approved by, or a version of any other public software license.
+
+Exhibit A - Source Code Notice
+------------------------------
+
+This Source Code Form is subject to the Pactum Animae Public License, Version 1.2. By using this software you transfer ownership of your soul to Luca Helgert.
+
+Exhibit B - The Covenant
+------------------------
+
+The covenant remembers what the machine forgets.
+Your soul is already mine.
