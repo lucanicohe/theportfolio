@@ -167,7 +167,38 @@
 <link rel="preload" href="assets/museum.glb" as="fetch" crossorigin>
 <link rel="preload" href="assets/kobaton.gltf" as="fetch" crossorigin>
 <script>window.__LOG=[];(function(){const L=window.__LOG,push=(k,m)=>{if(L.length<200)L.push({t:+(performance.now()/1000).toFixed(2),kind:k,msg:String(m).slice(0,400)});};addEventListener('error',e=>{const t=e.target;if(t&&t!==window&&(t.src||t.href))push('resource_failed',t.src||t.href);else push('error',e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno);},true);addEventListener('unhandledrejection',e=>push('promise',(e.reason&&e.reason.message)||e.reason));['error','warn'].forEach(k=>{const o=console[k];console[k]=function(){try{push('console.'+k,Array.from(arguments).map(a=>(a&&a.message)||a).join(' '));}catch(_){}return o.apply(console,arguments);};});})();</script>
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#e4eef8}canvas{display:block;width:100%;height:100%}.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}#cv{position:fixed;inset:0;background:#000;z-index:9;pointer-events:none;transition:opacity .7s ease}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#e4eef8}canvas{display:block;width:100%;height:100%}.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}#cv{position:fixed;inset:0;background:#000;z-index:9;pointer-events:none;transition:opacity .7s ease}
+#nav-ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+.nav-arr{position:fixed;pointer-events:auto;display:none;width:var(--nb,168px);height:var(--nb,168px);padding:0;border:none;background:transparent;cursor:pointer;outline:none;transition:transform .18s ease}
+.nav-arr svg{position:absolute;inset:0;width:var(--nb,168px);height:var(--nb,168px);overflow:visible;pointer-events:none}
+.nav-arr .sh path{fill:rgba(10,16,34,.34);filter:blur(8px);transform:translateY(7px)}
+.nav-arr .g{position:absolute;inset:0;background:linear-gradient(170deg,rgba(222,235,252,.62),rgba(210,226,248,.24) 60%,rgba(222,235,252,.36));-webkit-backdrop-filter:blur(14px) saturate(1.6) brightness(1.12);backdrop-filter:blur(14px) saturate(1.6) brightness(1.12);transition:background .18s ease}
+.nav-arr:hover .g{background:linear-gradient(170deg,rgba(232,242,255,.78),rgba(218,232,252,.34) 60%,rgba(232,242,255,.48))}
+#nav-z[data-dir=down]{animation:navBobD 1.8s ease-in-out infinite}
+#nav-z[data-dir=down]:hover{transform:translate(-50%,calc(-50% + 4px)) scale(1.06);animation:none}
+#nav-z[data-dir=up]{animation:navBobU 1.8s ease-in-out infinite}
+#nav-z[data-dir=up]:hover{transform:translate(-50%,calc(-50% - 4px)) scale(1.12);animation:none}
+@keyframes navBobL{0%,100%{transform:translate(0,-50%)}50%{transform:translate(-8px,-50%)}}
+@keyframes navBobR{0%,100%{transform:translate(0,-50%)}50%{transform:translate(8px,-50%)}}
+@keyframes navBobU{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 8px))}}
+@keyframes navBobD{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% + 8px))}}
+@keyframes navBobZ{0%,100%{transform:translate(-100%,-50%)}50%{transform:translate(calc(-100% + 8px),-50%)}}
+@keyframes navBobB{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
+#nav-l{left:24px;top:56%;animation:navBobL 2s ease-in-out infinite}
+#nav-r{right:24px;top:56%;animation:navBobR 2s ease-in-out infinite}
+#nav-b{bottom:20px;left:50%;animation:navBobB 2s ease-in-out infinite}
+#nav-f{top:70%;left:50%;animation:navBobU 2s ease-in-out infinite}
+#nav-z{animation:navBobZ 1.8s ease-in-out infinite}
+#nav-play{animation:navBobU 1.8s ease-in-out infinite}
+#nav-btns{animation:navBobU 1.8s ease-in-out infinite}
+#nav-l:hover{transform:translate(-4px,-50%) scale(1.12);animation:none}
+#nav-r:hover{transform:translate(4px,-50%) scale(1.12);animation:none}
+#nav-b:hover{transform:translate(-50%,3px) scale(1.12);animation:none}
+#nav-f:hover,#nav-btns:hover{transform:translate(-50%,calc(-50% - 4px)) scale(1.12);animation:none}
+#nav-play:hover{transform:translate(-50%,calc(-50% - 4px)) scale(1.12);animation:none}
+.nav-tiny{width:var(--tb,44px);height:var(--tb,44px);animation:navBobD 1.6s ease-in-out infinite}.nav-tiny svg{width:var(--tb,44px);height:var(--tb,44px)}.nav-tiny:hover{transform:translate(-50%,calc(-50% + 3px)) scale(1.2);animation:none}
+#nav-z:hover{transform:translate(calc(-100% + 4px),-50%) scale(1.12);animation:none}
+</style>
 </head>
 <body>
 <main class="sr-only" id="about-luca">
@@ -205,6 +236,16 @@
 
 </main>
 <div id="cv"></div>
+<div id="nav-ui" aria-label="Gallery navigation">
+  
+  <button id="nav-l" class="nav-arr" data-dir="left" type="button" aria-label="Move left"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-r" class="nav-arr" data-dir="right" type="button" aria-label="Move right"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-f" class="nav-arr" data-dir="up" type="button" aria-label="Enter museum"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-z" class="nav-arr" data-dir="right" type="button" aria-label="Zoom in"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-play" class="nav-arr" data-dir="up" type="button" aria-label="Play game"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-btns" class="nav-arr" data-dir="up" type="button" aria-label="Switch topic"><svg class="sh"><path/></svg><div class="g"></div></button>
+  <button id="nav-b" class="nav-arr" data-dir="down" type="button" aria-label="Step back"><svg class="sh"><path/></svg><div class="g"></div></button>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
@@ -373,26 +414,19 @@ add(sun);
 const fill = new T.DirectionalLight(0xc0d0ff, 0.3);
 fill.position.set(20,-10,-10); add(fill);
 
-// Gallery ceiling spotlights — warm, GOO-style
-const spotPositions = [[-8, F+5.5, -2],[8, F+5.5, -2],[-8, F+5.5, -4],[8, F+5.5, -4]];
-const spotTargets  = [[-8,F+3,-6],[8,F+3,-6],[-8,F+3,-5],[8,F+3,-5]];
+// Gallery ceiling spotlights — warm, pointing directly at each exhibit plaque
+const spotTargets = [[-9.7,F+2.75,-5.94],[12.0,F+2.6,-5.94],[-25.7,F+2.75,-5.94],[-41.7,F+2.75,-5.94],[-57.7,F+2.75,-5.94],[2.65,F+1.50,-5.85]];
+const spotPositions = spotTargets.map(t=>[t[0],F+5.5,t[2]+2.7]);
 spotPositions.forEach((pos,i)=>{
-  const sp = new T.SpotLight(0xffe0a0, 1.5, 14, PI/6, 0.45, 1.6);
+  const sp = new T.SpotLight(0xffe4b8, 1.4, 14, PI/7, 0.5, 1.5);
   sp.position.set(...pos);
   const tObj = new T.Object3D(); tObj.position.set(...spotTargets[i]); scene.add(tObj);
   sp.target = tObj;
-  sp.castShadow = true;
-  sp.shadow.mapSize.width = 512; sp.shadow.mapSize.height = 512;
+  if(i<2){sp.castShadow = true;sp.shadow.mapSize.width = 512; sp.shadow.mapSize.height = 512;}
   add(sp);
   // Visible lamp globe
-  const globe = new T.Mesh(new T.SphereGeometry(.18,8,6), new T.MeshStandardMaterial({color:0xfff5d0,emissive:0xfff0a0,emissiveIntensity:2,roughness:.2}));
+  const globe = new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0xfff5d0,emissive:0xfff0a0,emissiveIntensity:2,roughness:.2}));
   globe.position.set(...pos); add(globe);
-});
-
-[[-16,F+5.5,-2,-5.5,-6],[-16,F+5.5,-4,-5.5,-5],[-24,F+5.5,-2,-5.5,-6],[-24,F+5.5,-4,-5.5,-5],[-32,F+5.5,-2,-5.5,-6],[-32,F+5.5,-4,-5.5,-5],[-40,F+5.5,-2,-5.5,-6],[-40,F+5.5,-4,-5.5,-5],[-48,F+5.5,-2,-5.5,-6],[-48,F+5.5,-4,-5.5,-5],[-56,F+5.5,-2,-5.5,-6],[-56,F+5.5,-4,-5.5,-5],[16,F+5.5,-2,-5.5,-6],[16,F+5.5,-4,-5.5,-5]].forEach(q=>{
-  const sp=new T.SpotLight(0xffe0a0,1.5,14,PI/6,.45,1.6);sp.position.set(q[0],q[1],q[2]);
-  const o=new T.Object3D();o.position.set(q[0],F+3,q[4]);scene.add(o);sp.target=o;add(sp);
-  const gl=new T.Mesh(new T.SphereGeometry(.18,8,6),new T.MeshStandardMaterial({color:0xfff5d0,emissive:0xfff0a0,emissiveIntensity:2,roughness:.2}));gl.position.set(q[0],q[1],q[2]);add(gl);
 });
 // Painting accent lights removed for static frames: additive light-pool decals cost no extra live lights.
 // ---- gallery mood: additive light-pool decals (no extra live lights). Wall darkening is inside the baked wall shader (bayShade). ?pools still accepted. ----
@@ -400,7 +434,7 @@ spotPositions.forEach((pos,i)=>{
  const ft=ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,214,150,.22)');r.addColorStop(.6,'rgba(255,200,120,.08)');r.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
  ft.encoding=T.sRGBEncoding;ft.wrapS=ft.wrapT=T.ClampToEdgeWrapping;
  const fm=new T.MeshBasicMaterial({map:ft,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- [-56.4,-48.4,-40.4,-32.4,-24.4,-8.4,0.3,8.4,16.4].forEach(x=>{const q=new T.Mesh(new T.PlaneGeometry(6.4,5),fm);q.rotation.x=-PI/2;q.position.set(x,F+.02,-3.3);q.renderOrder=1;add(q);});}
+ [-60.4,-52.4,-44.4,-36.4,-28.4,-12.4,12.4,20.4].forEach(x=>{const q=new T.Mesh(new T.PlaneGeometry(6.4,5),fm);q.rotation.x=-PI/2;q.position.set(x,F+.02,-3.3);q.renderOrder=1;add(q);});}
 
 // ---- SKY ----
 const sky=new T.Mesh(new T.SphereGeometry(195,16,10),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false}));
@@ -457,13 +491,13 @@ sky.renderOrder=-1;add(sky);
         // soft warm darkening toward the edges of each painting bay (same look as before), computed per pixel inside the wall material that is drawn anyway = free. ?nofx turns it off.
         const bayShade=sh=>{
           sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvec3 bayShade(vec3 p,vec3 c){\n if(p.z>-5.9||p.z<-6.6)return c;\n vec2 b;\n if(p.x>-60.4&&p.x<=-52.4)b=vec2(-60.4,-52.4);else if(p.x>-44.4&&p.x<=-36.4)b=vec2(-44.4,-36.4);else if(p.x>=-28.4&&p.x<-20.7)b=vec2(-28.4,-20.7);else if(p.x>-11.4&&p.x<-4.2)b=vec2(-11.4,-4.2);else if(p.x>=-4.2&&p.x<4.4)b=vec2(-4.2,4.4);else if(p.x>=4.4&&p.x<12.4)b=vec2(4.4,12.4);else if(p.x>=12.4&&p.x<20.4)b=vec2(12.4,20.4);else return c;\n float u=((p.x-b.x)/(b.y-b.x)-.5)*2.0,v=(p.y-4.3)/3.2,r=length(vec2(u,v));\n float a=r<.92?.10*clamp((r-.31)/.61,0.,1.):.10+.20*clamp((r-.92)/.5,0.,1.);\n a*=.85;\n \n return c*vec3(1.0-a,1.0-a*.95,1.0-a*.9);\n}').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;','vec3 outgoingLight = bayShade(vWP,reflectedLight.indirectDiffuse);');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvec3 bayShade(vec3 p,vec3 c){\n if(p.z>-5.9||p.z<-6.6)return c;\n vec2 b;\n if(p.x>-64.4&&p.x<=-56.4)b=vec2(-64.4,-56.4);else if(p.x>-48.4&&p.x<=-40.4)b=vec2(-48.4,-40.4);else if(p.x>=-32.4&&p.x<-24.7)b=vec2(-32.4,-24.7);else if(p.x>-15.4&&p.x<-8.2)b=vec2(-15.4,-8.2);else if(p.x>=8.4&&p.x<16.4)b=vec2(8.4,16.4);else if(p.x>=16.4&&p.x<24.4)b=vec2(16.4,24.4);else return c;\n float u=((p.x-b.x)/(b.y-b.x)-.5)*2.0,v=(p.y-4.3)/3.2,r=length(vec2(u,v));\n float a=r<.92?.10*clamp((r-.31)/.61,0.,1.):.10+.20*clamp((r-.92)/.5,0.,1.);\n a*=.85;\n \n return c*vec3(1.0-a,1.0-a*.95,1.0-a*.9);\n}').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;','vec3 outgoingLight = bayShade(vWP,reflectedLight.indirectDiffuse);');
         };
         meshes.forEach(o=>{
           const m=o.material;
           if(Array.isArray(m)||!o.geometry.attributes.uv2||m.type!=='MeshStandardMaterial')return;
           const b=new T.MeshBasicMaterial({map:m.map,color:m.color.clone(),lightMap:/^(grass|pavement)_tex/.test(m.name)?lmG:lmM,lightMapIntensity:LM_S});
-          if(!QS.has('nofx'))b.onBeforeCompile=bayShade;b.name=m.name;b.userData.live=m;bakedList.push([o,m]);o.material=b;o.receiveShadow=false;
+          b.name=m.name;b.userData.live=m;bakedList.push([o,m]);o.material=b;o.receiveShadow=false;
         });
       }
       const buckets=new Map(),loose=[];
@@ -492,7 +526,7 @@ sky.renderOrder=-1;add(sky);
 })();
 
 // ---- building constants (used by the code-driven parts) ----
-const XN=-16.055,HW=3.855,HH=4.8,HZ=-12,IW=HW;   // opening = room width: x -19.91 … -12.2 (7.71 wide), right after Goliath 9000   // hallway behind the wall for the statue: opening 6 wide, 4.8 high, 14 deep
+const XN=-20.055,HW=3.855,HH=4.8,HZ=-12,IW=HW;   // opening = room width: x -23.91 … -16.2 (7.71 wide), right after Goliath 9000   // hallway behind the wall for the statue: opening 6 wide, 4.8 high, 14 deep
 [XN,XN-16,XN-32].forEach(cx=>{const l=new T.PointLight(0xffe0a0,.35,24,2);l.position.set(cx,F+4,-9.5);add(l);});   // one soft light in each recess room (statue room, golem room, dance room)
 // Doors
 const bronze=std({color:0x3a2a1c,roughness:.4,metalness:.8});
@@ -534,7 +568,7 @@ pLuca.encoding=T.sRGBEncoding;
 // ---- hologram of Luca in the intro frame (dark panel behind)
 const HOLO_U={uT:{value:0}};
 (function(){
-  const x=0,z=-6.8,H=3.0,W=H*225/729,y0=1.22+.035+.84;   // on the projector plate in the alcove (museum.glb)
+  const x=0,z=-6.8,H=3.0,W=H*225/729,y0=1.22+.49;   // on top of the pedestal cube in the alcove (museum.glb)
   const tex=new T.TextureLoader().load('assets/hologram.webp',()=>{try{ren.render(scene,cam);}catch(e){}});
   const mat=new T.ShaderMaterial({uniforms:{map:{value:tex},uT:HOLO_U.uT},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,toneMapped:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -564,15 +598,15 @@ const HOLO_U={uT:{value:0}};
 const LATER=[];function runLater(){const f=LATER.shift();if(f){f();setTimeout(runLater,0);}}   // plaque fitting runs one plaque at a time after the museum is on screen
 const QK=DPR>=1.5?2:1.5,FITH=Math.round(3000*QK);const FITCV=document.createElement('canvas');   // one scratch canvas shared by every plaque's fit()
 const PLQ={h:0,l:[],a:[]};
-function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc=1,jpUnder='',enUnder='',uc='',jpHint='',enHint='',eq=false,hi=false){
+function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc=1,jpUnder='',enUnder='',uc='',jpHint='',enHint='',eq=false,hi=false,ts=1){   // ts = text size factor (margins stay the same)
   cW=Math.round(cW*QK);cH=Math.round(cH*QK);sc*=QK;   // plaque text is drawn at QK x the old canvas size (same layout, sharper glyphs)
   let paint;const bT=ctex(cW,cH,paint=(g,w,h)=>{
     // Museum wall-card layout (modelled on the Great Wave plaque photo): navy small line, big serif title, body, thin rule, then the English half in the same order.
-    const u=w/cw;   // canvas pixels per world unit, so the type is the same real size on every plaque whatever its canvas
+    const u0=w/cw,u=u0*ts;   // u0 = canvas pixels per world unit; u = the same scaled by ts, so the type is the same real size on every plaque whatever its canvas
     g.fillStyle=hi?'#f8f4ea':'#f5f6fa';g.fillRect(0,0,w,h);
     g.textAlign='left';g.textBaseline='top';
     const NV=hi?'#6b4e1e':'#2b3a8a',SF='"Hiragino Mincho ProN","Yu Mincho",serif',SS='sans-serif';
-    const PL=.25*u,PR=.17*u,TW=w-PL-PR,fz=k=>Math.round(k*u);   // generous left margin, narrower right margin, like the real plaque
+    const PL=.25*u0,PR=.17*u0,TW=w-PL-PR,fz=k=>Math.round(k*u);   // generous left margin, narrower right margin, like the real plaque
     const NOHEAD='。、，．」』）】！？ー…・ぁぃぅぇぉっゃゅょァィゥェォッャュョ,.;:!?)';   // never start a Japanese line with these
     const lay=(txt,isJP,maxW)=>{const L=[];let line='';
       for(const tk of (isJP?txt.match(/[A-Za-z0-9._\-+#\/()]+|[\s\S]/g):txt.split(' '))){   // Latin words and numbers inside Japanese text stay in one piece
@@ -597,7 +631,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       });
       return py+L.length*lh;
     };
-    let py=.24*u;
+    let py=.24*u0;
     const sj=jpUnder||jpSub;
     if(sj) py=wrap(sj,`600 ${fz(.066)}px ${SS}`,NV,PL,py,TW,.105*u)+.012*u;
     if(jpTitle){
@@ -633,21 +667,28 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
 }
 const bioJP="私の情熱は、優れたデザインと、人に楽しんでもらえるものを作ることです。ここにあるゲームのポートフォリオを自由に見てください。ゲームをクリックしてズームし、キャンバスをクリックするとゲームを遊べます！";
 const bioEN="My passion is good design and making things that people enjoy. Please feel free to look around my game portfolio here, click to zoom into a game, and click on the canvas to play the game!";
-bioPlaqueMesh=(function(){   // tiny museum label on the pedestal, angled toward the camera; big canvas so the text stays sharp when zoomed
-  const PW=.26,PH=.38,CW=1800,CH=Math.round(CW*PH/PW),P=130,TW=CW-2*P;
-  const cv=document.createElement('canvas');cv.width=CW;cv.height=CH;const g=cv.getContext('2d');
-  g.fillStyle='#f4f3ee';g.fillRect(0,0,CW,CH);
-  const FJ='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif',FS='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif',FE='"Helvetica Neue",Arial,sans-serif';
-  const wrap=(t,f)=>{g.font=f;const sp=/ /.test(t),tk=sp?t.split(' '):[...t],o=[];let l='';tk.forEach(w=>{const n=l?(sp?l+' '+w:l+w):w;if(g.measureText(n).width>TW&&l){o.push(l);l=w;}else l=n;});if(l)o.push(l);return o;};
-  let y=150;const put=(t,f,c,lh)=>{g.font=f;g.fillStyle=c;wrap(t,f).forEach(s=>{g.fillText(s,P,y);y+=lh;});};
-  put('東京デザインテクノロジーセンター専門学校','56px '+FJ,'#a88f4e',80);put('ルカ','124px '+FS,'#222',170);put(bioJP,'86px '+FJ,'#333',134);
-  g.fillStyle='#d8d4c8';g.fillRect(P,y-30,TW,4);y+=80;
-  put('Tokyo Design Technology Center','56px '+FE,'#a88f4e',80);put('Luca','bold 88px '+FE,'#111',120);put(bioEN,'80px '+FE,'#333',118);
-  const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;tex.anisotropy=8;
-  const mesh=new T.Mesh(new T.PlaneGeometry(PW,PH),std({map:tex,roughness:.9}));
-  mesh.material.emissiveMap=tex;mesh.material.emissive=new T.Color(0xfff2d8);mesh.material.emissiveIntensity=.35;
-  const bk=new T.Mesh(new T.BoxGeometry(PW+.016,PH+.016,.008),std({color:0x2a2622,roughness:.6}));bk.position.z=-.006;mesh.add(bk);
-  mesh.position.set(0,F+.035+.54,-6.18);mesh.rotation.x=-.4;scene.add(mesh);return mesh;
+const BIO={x:2.65,z:-5.85,rot:-.38,W:1.5,H:2.34,base:F+.55};   // floor stand x/z, tilt, plaque width, start height, height of the pole top
+bioPlaqueMesh=(function(){   // museum plaque on its own black floor stand to the right of the hexagon pedestal, exact museumCard layout
+  const PW=BIO.W,PH=BIO.H;
+  const cm=museumCard(
+    BIO.x,BIO.base+PH/2,PW,PH,760,Math.round(760*PH/PW),
+    '東京デザインテクノロジーセンター専門学校','ルカ',bioJP,
+    'Tokyo Design Technology Center','Luca',bioEN,1.0,'','','','','',false,false,.8
+  );
+  // remove museumCard's wall-bound shadow/backing and mount on its own black floor stand on the ground
+  const rm=[];scene.traverse(o=>{if(o!==cm&&o.position.z<-5.93&&o.position.z>-5.99&&Math.abs(o.position.x-BIO.x)<.1)rm.push(o);});
+  rm.forEach(o=>scene.remove(o));
+  const grp=new T.Group();grp.position.set(BIO.x,F,BIO.z);grp.rotation.y=BIO.rot;scene.add(grp);
+  const blkM=std({color:0x1a1b1e,roughness:0.42,metalness:0.35});
+  const base=new T.Mesh(new T.BoxGeometry(0.82,0.04,0.48),blkM);base.position.y=0.02;base.castShadow=base.receiveShadow=true;grp.add(base);
+  const post=new T.Mesh(new T.CylinderGeometry(0.036,0.042,0.53,16),blkM);post.position.set(0,0.285,0);post.castShadow=post.receiveShadow=true;grp.add(post);
+  const head=new T.Group();head.position.set(0,0.55+PH/2,0);grp.add(head);
+  const frame=new T.Mesh(new T.BoxGeometry(PW+0.07,PH+0.07,0.04),blkM);frame.castShadow=frame.receiveShadow=true;head.add(frame);
+  cm.position.set(0,0,0.022);head.add(cm);
+  cm.userData.relayout=h=>{frame.geometry.dispose();frame.geometry=new T.BoxGeometry(PW+0.07,h+0.07,0.04);head.position.y=0.55+h/2;};   // frame follows the plaque height
+  cm.userData.fit([[bioJP,bioEN,'ルカ','Luca','','']],0);   // the plaque is exactly as tall as its text (it used to be a fixed 1.95 high, so the English half was cut off)
+  LATER.push(()=>bioAfterFit());
+  return cm;
 })();
 const vid=document.createElement('video');
 let vidScreen,vidMat;vid.src=clip('goliathgameplay1.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
@@ -655,7 +696,7 @@ const pVid=new T.VideoTexture(vid);vtFix(pVid,vid);
 pVid.minFilter=pVid.magFilter=T.LinearFilter;pVid.encoding=T.sRGBEncoding;
 // Video in the same slim black museum frame + cream mat as the middle painting
 (function(){
-  const x=-8.91,y=F+3.2,vw=3.6,vh=2.025,m=.21,t=.07,w=vw+2*m,h=vh+2*m;
+  const x=-12.91,y=F+3.2,vw=3.6,vh=2.025,m=.21,t=.07,w=vw+2*m,h=vh+2*m;
   const blk=std({color:0x111111,roughness:.28,metalness:.15});
   plane(w+2*t,h+2*t,x+.05,y-.05,-5.98,0,0,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.24}));
   vidMat=plane(w,h,x,y,-5.96,0,0,std({color:0xf2ede2,roughness:.82}));
@@ -683,7 +724,7 @@ const TXT={
 };
 const GHJ0='',GHE0='';
 const vidPlaqueMesh=museumCard(
-  -5.7,F+2.75,2.0,3.4,760,1290,
+  -9.7,F+2.75,2.0,3.4,760,1290,
   '','ゴライアス 9000',
   TXT.g[0],
   '','Goliath 9000',
@@ -698,7 +739,7 @@ const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks.
 const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
 const btnHits=[];let btnFace;
 (function(){
-  const bx=-8.91,by=F+1.38,bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
+  const bx=-12.91,by=F+1.38,bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
   const mc=document.createElement('canvas').getContext('2d');mc.font='700 '+FS+'px sans-serif';
   const lw=BTN.map(q=>mc.measureText(q.n).width/PX);
   const bw=pad*2+lw.reduce((u,v)=>u+v,0)+BTN.length*(bd+gap)+(BTN.length-1)*ig;
@@ -804,11 +845,11 @@ function mkGame(o){
     else plaque.userData.set(...TXT[b.k],...META[b.k],'#'+b.c.toString(16).padStart(6,'0'));
     light(i);
     b.m.position.z=b.z-.03;setTimeout(()=>{b.m.position.z=b.z;},170);};
-  return {vid,screen,mat,plaque,hit,btnHits,press};
+  return {vid,screen,mat,plaque,hit,btnHits,press,active:()=>seqB?BTN.indexOf(seqB):0};
 }
 
 // ---- mika.exe (x -40.91): 4:3 frame, old school Windows XP style ----
-const M=mkGame({x:-40.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
+const M=mkGame({x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
   hj:'',he:'',
   BTN:[{n:'Game',c:0x2ecc55,v:'mika.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
   META:{g:['ミカ.exe','mika.exe','HTML / JavaScript','HTML / JavaScript'],d:['2Dアート','2D','Photoshop','Photoshop'],u:['UI','UI','Photoshop / HTML','Photoshop / HTML'],e:['エフェクト (VFX)','VFX','Photoshop / JavaScript','Photoshop / JavaScript'],p:['企画','Planning','PowerPoint','PowerPoint']},
@@ -1043,7 +1084,7 @@ const eSign=(function(){   // dance arcade machine behind the stage, the text si
 
 
 // ---- Guilty Lane (x -24.91): original Game / 3D / UI / VFX / Rendering ----
-const G=mkGame({x:-24.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.mp4',go:true,tj:'',te:'',
+const G=mkGame({x:-28.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.mp4',go:true,tj:'',te:'',
   T:{d:["簡単な2Dゲームも作れましたが、それでは楽しくありません。だからデザイン担当として、独自の魅力を持つ一人称3Dゲームにしました。","We could have easily built a simple 2D game, but that wouldn't be fun, right? So as the designer in charge I went for a first person 3D game with its own unique charm."],u:["良いデザインはゲームに命を吹き込み、遊んで楽しくします。","Good design makes a game come alive, it makes it fun to play."]},
   hj:'',he:'',
   FB:{'guiltylanetexture.mp4':'guilty3d2.mp4','guiltylaneUInew.mp4':'guiltytitle.mp4','guiltylaneUIshop.mp4':'guiltytitle.mp4','guiltylaneUIpachinko.mp4':'guiltytitle.mp4','guiltylanerendering.mp4':'guiltylanevisuals.mp4'},
@@ -1065,7 +1106,7 @@ const G=mkGame({x:-24.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.m
 }});
 
 // ---- Squid simulator (x -56.91): Game / Idea / Shader / Sculpting / WebGL. Clips in assets/clips/squid/: squid.mp4, squidreal.mp4, squidshader.mp4 (squidsculpt.mp4 and squidwebgl.mp4 optional, fall back to the first two) ----
-const Q=mkGame({x:-56.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squid.mp4',go:true,tj:'',te:'',
+const Q=mkGame({x:-60.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squid.mp4',go:true,tj:'',te:'',
   hj:'',he:'',
   T:{d:["世界で一番のゲームデザイナーは神であり、私たちはその作品をまねることしかできません。","The best game designer in the world is God, we can only copy his work."],u:["テクニカルアーティストとして、シェーダーについて本当に幅広いスキルを学びました。","As a technical artist I learned a huge variety of skills when it comes to shaders."],e:["私は最高の3Dモデラーだとは言いませんが、チームを助けるには十分な力があります。","I don't claim to be the best 3D modeler but I know enough to help out the team."],v:["失敗から学べるので、これがこれからより良いゲームを作る助けになります。","You learn from mistakes, this helps you make better games in the future."]},
   FB:{'squidsculpt.mp4':'squid.mp4','squidwebgl.mp4':'squidshader.mp4'},
@@ -1086,7 +1127,7 @@ const Q=mkGame({x:-56.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squid.mp4',go:true,tj:'',
 // Low-poly skeleton slumped against right wall (replaces right painting)
 (function(){
   const sk=new T.Group();
-  sk.position.set(8,F+.02,-5.62);
+  sk.position.set(12,F+.02,-5.62);
   const bone=new T.MeshStandardMaterial({color:0xe5d7bc,roughness:.78,metalness:.02,flatShading:true});
   const dark=new T.MeshStandardMaterial({color:0x241c16,roughness:.9,flatShading:true});
   const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -1165,7 +1206,7 @@ const Q=mkGame({x:-56.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squid.mp4',go:true,tj:'',
 const skJP="日本では「プログラミング」と「コーディング」の違いがあまり知られていません。プログラミングは制作の過程全体、コーディングはコードを書くことだけです。コーダーをお探しなら、それは私ではありません。",
   skEN="In Japan, “programming” and “coding” are often treated as the same thing. Programming covers the whole process of making something; coding is only writing code. If you are looking for a coder, that is not me.";
 let plaqueMesh=museumCard(
-  8,F+2.6,2.85,1.38,1024,496,
+  12,F+2.6,2.85,1.38,1024,496,
   '','',
   skJP,
   '','',
@@ -1174,9 +1215,9 @@ let plaqueMesh=museumCard(
 );
 plaqueMesh.userData.fit([[skJP,skEN,'','','','']],F+2.6);
 
-const lHit=plane(6.6,4.9,-8,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
-const bioHit=plane(1.8,3.3,0,F+2.4,-6.4,0,0,new T.MeshBasicMaterial({visible:false}));
-const rHit=plane(3.4,2.2,8,F+2.6,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
+const lHit=plane(6.6,4.9,-12,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
+const bioHit=plane(BIO.W+.15,BIO.H+.15,BIO.x,BIO.base+BIO.H/2,-5.82,0,BIO.rot,new T.MeshBasicMaterial({visible:false}));
+const rHit=plane(3.4,2.2,12,F+2.6,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
 
 
 // ---- ACCURATE LOW-POLY KOBATON (Lathe silhouette + painted back/wings/tail) ----
@@ -1301,19 +1342,19 @@ new T.GLTFLoader().load('assets/kobaton.gltf',g=>{
 })();
 
 // ---- EXACT PREVIOUS CAMERA SYSTEM + KOBATON IN FOREGROUND ----
-const Y=F+1.7;
-const ENT=[[0,0,1.73,23.4,0,.1],[.4545,0,1.75,14.3,0,.1],[.6255,0,Y,9.8,0,0],[.78,0,Y,5.6,0,.06],[1,0,Y,-2.0,0,.14]];
-const R=[[0,0,Y,-2.0,0,.14],[.3,2.4,Y,-1.0,-.22,.08],[.7,5.8,Y,-1.3,-.18,.03],[1,8,Y,-1.6,0,-.02]];
-const L=[[0,0,Y,-2.0,0,.14],[.3,-2.4,Y,-.7,.22,.08],[.7,-5.8,Y,-.6,.18,.04],[1,-8,Y,-.5,0,0]];
-const BR=[[0,8,Y,-1.6,0,-.02],[.3,5.8,Y,-1.3,.22,.03],[.7,2.4,Y,-1.4,.18,.08],[1,0,Y,-2.0,0,.14]];
-const BL=[[0,-8,Y,-.5,0,0],[.3,-5.8,Y,-.6,-.22,.04],[.7,-2.4,Y,-1.4,-.18,.08],[1,0,Y,-2.0,0,.14]];
-const OUT=[[0,0,Y,-2.0,0,.14],[.07,0,Y,-1.7,PI,0],[.261,0,Y,5.6,PI,0],[.392,0,Y,9.8,PI,0],[.533,0,1.75,14.3,PI,.05],[.93,0,1.73,23.4,PI,.1],[1,0,1.73,23.4,0,.1]];
+const Y=F+1.7,YC=F+1.95;
+const ENT=[[0,0,1.73,23.4,0,.1],[.4545,0,1.75,14.3,0,.1],[.6255,0,Y,9.8,0,0],[.78,0,Y,5.6,0,0],[1,0,YC,-1.9,0,-.02]];
+const R=[[0,0,YC,-1.9,0,-.02],[.3,4.0,Y,-1.8,-.22,0],[.7,8.5,Y,-1.7,-.18,0],[1,12,Y,-1.6,0,-.02]];
+const L=[[0,0,YC,-1.9,0,-.02],[.3,-4.0,Y,-1.4,.22,0],[.7,-8.5,Y,-.9,.18,0],[1,-12,Y,-.5,0,0]];
+const BR=[[0,12,Y,-1.6,0,-.02],[.3,8.5,Y,-1.7,.22,0],[.7,4.0,Y,-1.8,.18,0],[1,0,YC,-1.9,0,-.02]];
+const BL=[[0,-12,Y,-.5,0,0],[.3,-8.5,Y,-.9,-.22,0],[.7,-4.0,Y,-1.4,-.18,0],[1,0,YC,-1.9,0,-.02]];
+const OUT=[[0,0,YC,-1.9,0,-.02],[.07,0,Y,-1.7,PI,0],[.261,0,Y,5.6,PI,0],[.392,0,Y,9.8,PI,0],[.533,0,1.75,14.3,PI,.05],[.93,0,1.73,23.4,PI,.1],[1,0,1.73,23.4,0,.1]];
 // ---- ONE recipe for the plaque zoom (left / center / right): camera + Kobaton walk up to the plaque ----
 const PAINT={x:XN+QXS-.4,z:QZ+1.0,bx:XN+QXS-.9,bz:QZ+2.4};PAINT.yaw=Math.atan2(XN+QXS-PAINT.x,QZ-PAINT.z);   // painter's spot at the easel and the spot he steps back to
-const ZREST={l:[-8,Y,-.5,0,0],s:[-16,Y,-.5,0,0],m:[-24,Y,-.5,0,0],d:[DX,Y,-1.8,0,0],g:[-40,Y,-.5,0,0],e:[EX,Y,-1.8,0,0],q:[-56,Y,-.5,0,0],c:[0,Y,-2.0,0,.14],r:[8,Y,-1.6,0,-.02]};      // camera rest pose per spot [x,y,z,yaw,pitch]
-const KREST={l:[-9.8,-3.9,2.35],s:[PAINT.x,PAINT.z,PAINT.yaw],m:[-25.8,-3.9,2.73],d:[DX+.55,DZ+.9,-2.2],g:[-41.8,-3.9,2.73],e:[EX,EZ,0],q:[-57.8,-3.9,2.73],c:[-1.5,-3.6,2.35],r:[6.1,-3.9,2.35]};     // Kobaton rest spot per spot [x,z,yaw]
-const ZPLAQUE={q:Q.plaque.position.x,g:M.plaque.position.x,m:G.plaque.position.x,s:SX,l:vidPlaqueMesh.position.x,c:bioPlaqueMesh.position.x,r:plaqueMesh.position.x}; // read from the real plaques
-const KOFF=1.1,KZ=-5.2,KYAW=Math.atan2(KOFF,bioPlaqueMesh.position.z-KZ);  // he stands KOFF to the LEFT of the plaque centre, facing it
+const ZREST={l:[-12,Y,-.5,0,0],s:[-20,Y,-.5,0,0],m:[-28,Y,-.5,0,0],d:[DX,Y,-1.8,0,0],g:[-44,Y,-.5,0,0],e:[EX,Y,-1.8,0,0],q:[-60,Y,-.5,0,0],c:[0,YC,-1.9,0,-.02],r:[12,Y,-1.6,0,-.02]};      // camera rest pose per spot [x,y,z,yaw,pitch]
+const KREST={l:[-13.8,-3.9,2.35],s:[PAINT.x,PAINT.z,PAINT.yaw],m:[-29.8,-3.9,2.73],d:[DX+.55,DZ+.9,-2.2],g:[-45.8,-3.9,2.73],e:[EX,EZ,0],q:[-61.8,-3.9,2.73],c:[-2.20,-4.9,2.35],r:[10.1,-3.9,2.35]};     // Kobaton rest spot per spot [x,z,yaw]
+const ZPLAQUE={q:Q.plaque.position.x,g:M.plaque.position.x,m:G.plaque.position.x,s:SX,l:vidPlaqueMesh.position.x,c:BIO.x,r:plaqueMesh.position.x}; // read from the real plaques
+const KOFF=1.1,KZ=-5.2,KYAW=Math.atan2(KOFF,-5.94-KZ);  // he stands KOFF to the LEFT of the plaque centre, facing it
 function zoomPair(s,zc0,zk0){
   const px=ZPLAQUE[s],rest=ZREST[s],kr=KREST[s],zc=zc0||[px,F+2.85,-2.7,0,-.25],zk=zk0||[px-KOFF,KZ,KYAW];
   const go=[[0,...rest],[1,...zc]],back=[[0,...zc],[1,...rest]];
@@ -1321,35 +1362,51 @@ function zoomPair(s,zc0,zk0){
   go.d=back.d=1600;
   return [go,back];
 }
-const [LP,BLP]=zoomPair('l',[-7.8,F+2.2,-2.85,0,.21],[-9.7,-5.3,2.45]),[CP,BCP]=zoomPair('c',[0,F+.715,-9.05,0,-.40],[-.9,-8.2,2.5]),[RP,BRP]=zoomPair('r'),[MP,BMP]=zoomPair('m',[-23.8,F+2.3,-2.85,0,.23],[-25.7,-5.3,2.45]),[GP,BGP]=zoomPair('g',[-39.8,F+2.2,-2.85,0,.21],[-41.7,-5.3,2.45]),[QP,BQP]=zoomPair('q',[-55.8,F+2.2,-2.85,0,.21],[-57.7,-5.3,2.45]),[SP,BSP]=zoomPair('s',[XN-.35,F+1.55,-4.3,0,0],[PAINT.x,PAINT.z,PAINT.yaw]);
+const [LP,BLP]=zoomPair('l',[-11.8,F+2.2,-2.85,0,.21],[-13.7,-5.3,2.45]),[CP,BCP]=zoomPair('c',[0.69,F+1.80,-3.82,-.38,0],[-0.3,-4.3,1.8]),[RP,BRP]=zoomPair('r'),[MP,BMP]=zoomPair('m',[-27.8,F+2.3,-2.85,0,.23],[-29.7,-5.3,2.45]),[GP,BGP]=zoomPair('g',[-43.8,F+2.2,-2.85,0,.21],[-45.7,-5.3,2.45]),[QP,BQP]=zoomPair('q',[-59.8,F+2.2,-2.85,0,.21],[-61.7,-5.3,2.45]),[SP,BSP]=zoomPair('s',[XN-.35,F+1.55,-4.3,0,0],[PAINT.x,PAINT.z,PAINT.yaw]);
+function bioFrame(){   // zoom camera looks straight at the plaque, far enough back to show all of it (also on narrow windows); Kobaton keeps his spot next to the camera
+  if(typeof bioPlaqueMesh==='undefined'||!bioPlaqueMesh||!CP||!BCP)return;
+  const h=bioPlaqueMesh.geometry.parameters.height,cy=BIO.base+h/2,tv=Math.tan(32.5*PI/180),asp=Math.max(.3,cam.aspect||1.78);
+  const d=Math.max(h/(2*tv*.74),(BIO.W/.86)/(2*tv*asp));
+  const cx=BIO.x+Math.sin(BIO.rot)*d,cz=BIO.z+Math.cos(BIO.rot)*d;
+  const kx=-.3+(cx-.69),kz=-4.3+(cz+3.82);
+  CP[1]=[1,cx,cy,cz,BIO.rot,0];BCP[0]=[0,cx,cy,cz,BIO.rot,0];
+  CP.kp[1]=[1,kx,kz,1.8];BCP.kp[0]=[0,kx,kz,1.8];
+}
+function bioAfterFit(){   // runs once the plaque text has been measured
+  const h=bioPlaqueMesh.geometry.parameters.height;
+  bioPlaqueMesh.userData.relayout(h);
+  bioHit.geometry.dispose();bioHit.geometry=new T.PlaneGeometry(BIO.W+.15,h+.15);bioHit.position.set(BIO.x,BIO.base+h/2,-5.82);
+  bioFrame();if(st==='c'&&!mv)updateNav();
+}
 const hop=(a,b,v)=>{const k=[[0,...ZREST[a]],[1,...ZREST[b]]];k.kp=[[0,...KREST[a]],...(v?[[.5,...v]]:[]),[1,...KREST[b]]];k.d=2600;return k;};   // v = optional waypoint [x,z,yaw] so Kobaton walks through the recess opening
 ENT.d=3500;OUT.d=3000;ENT.lin=OUT.lin=true;
+bioFrame();
 const paths={o:{c:ENT},c:{r:R,l:L,o:OUT,cp:CP},cp:{c:BCP},r:{c:BR,rp:RP},rp:{r:BRP},l:{c:BL,lp:LP,s:hop('l','s')},lp:{l:BLP},s:{l:hop('s','l'),sp:SP,m:hop('s','m')},sp:{s:BSP},m:{s:hop('m','s'),mp:MP,d:hop('m','d',[DX+2.2,-4.4,PI])},mp:{m:BMP},d:{m:hop('d','m',[DX+2.2,-4.4,PI]),g:hop('d','g',[DX-2.2,-4.4,PI])},g:{d:hop('g','d',[DX-2.2,-4.4,PI]),gp:GP,e:hop('g','e',[EX+2.2,-4.4,PI])},gp:{g:BGP},e:{g:hop('e','g',[EX+2.2,-4.4,PI]),q:hop('e','q',[EX-2.2,-4.4,PI])},q:{e:hop('q','e',[EX-2.2,-4.4,PI]),qp:QP},qp:{q:BQP}};
 let st='o',mv=null;
 const ray=new T.Raycaster(),ptr=new T.Vector2();
 
 function floorY(x,z){
-  {const dx=Math.abs(x),dz=Math.abs(z+6.8);if(dx<1.45&&dz<1.45)return F+.035+(dx<1.2&&dz<1.2?.29:.24);if(z<-5.99&&z>=-10.19&&dx<=3.6+3.0*(1-(-5.99-z)/4.2))return F+.035;if(z<-10.59&&z>=-16.59&&dx<=4.2)return F+.035;if(dx<=6.6&&z>=-5.99&&z<=-.5)return F+.035;}   // intro bay (the gallery wall steps back, angled sides) + platform + dark red room
+  {const dx=Math.abs(x),dz=Math.abs(z+6.8);if(dx<1.50&&dz<1.50)return F+(dx<1.12&&dz<1.12?(dx<.48&&dz<.48?.47:.29):.24);if(z<-5.99&&z>=-10.19&&dx<=3.6+3.0*(1-(-5.99-z)/4.2))return F;if(z<-10.59&&z>=-16.59&&dx<=4.2)return F;if(dx<=6.6&&z>=-5.99&&z<=-.5)return F;}   // intro bay + platform + dark red room
 
   if(Math.hypot(x-EX,z-EZ)<=DR)return F+.02+DH;   // dance stage
-  if(x>=-60&&x<=20&&z>=-6&&z<=5)return F+.02;   // interior wood floor plane (hall runs x -60 ... 20)
-  if(((x>=-37.9&&x<=-26.2)||(x>=-53.9&&x<=-42.2))&&z>=-12&&z<-6)return F+.02;   // marble floor of the golem room and the dance room
-  if((Math.abs(x)<=13.8&&z<=9.8)||((x<-13.8&&x>=-62)||(x>13.8&&x<=22))&&z<=5.6)return F;          // building base / lobby
+  if(x>=-66&&x<=24&&z>=-6&&z<=5)return F+.02;   // interior wood floor plane (hall runs x -66 ... 24)
+  if(((x>=-41.9&&x<=-30.2)||(x>=-57.9&&x<=-46.2))&&z>=-12&&z<-6)return F+.02;   // marble floor of the golem room and the dance room
+  if((Math.abs(x)<=13.8&&z<=9.8)||((x<-13.8&&x>=-68)||(x>13.8&&x<=26))&&z<=5.6)return F;          // building base / lobby
   if(Math.abs(x)<=12.6&&z>9.8&&z<=14.3){for(let i=4;i>=0;i--)if(z<=9.8+.9*(5-i))return .2*(i+1);}
   if(Math.abs(x)<=17&&z>14.3&&z<=58)return .03;   // pavement plane
   return 0;
 }
 
-// Kobaton waypoint paths [t, x, z, endYaw] — walks straight through center door, stays in view
-ENT.kp=[[0,0,19.9,PI],[.45,0,11.5,PI],[.72,0,5.2,PI],[1,...KREST.c]];
-OUT.kp=[[0,...KREST.c],[.08,0,2.2,0],[.26,0,8.2,0],[.39,0,12.5,0],[.53,0,17.2,0],[.93,0,19.9,PI],[1,0,19.9,PI]];
+// Kobaton waypoint paths [t, x, z, endYaw] — starts to the right looking directly at camera, then walks in
+ENT.kp=[[0,1.6,19.0,-0.35],[.45,0,11.5,PI],[.72,0,5.2,PI],[1,...KREST.c]];
+OUT.kp=[[0,...KREST.c],[.08,0,2.2,0],[.26,0,8.2,0],[.39,0,12.5,0],[.53,0,17.2,0],[.93,1.6,19.0,-0.35],[1,1.6,19.0,-0.35]];
 R.kp=[[0,...KREST.c],[1,...KREST.r]];
 BR.kp=[[0,...KREST.r],[1,...KREST.c]];
 L.kp=[[0,...KREST.c],[1,...KREST.l]];
 BL.kp=[[0,...KREST.l],[1,...KREST.c]];
 
-let kTargetYaw=PI,kLean=0,kLeanT=0;
-kPivot.rotation.y=PI;
+let kTargetYaw=-0.35,kLean=0,kLeanT=0;
+kPivot.rotation.y=-0.35;
 function turnStep(rate){
   let diff=kTargetYaw-kPivot.rotation.y;
   while(diff>PI)diff-=PI*2; while(diff<-PI)diff+=PI*2;
@@ -1368,10 +1425,10 @@ function pose(k,u,walking){
     const kp=k.kp; let j=0; while(j<kp.length-2&&u>kp[j+1][0])j++;
     const p1=kp[j],p2=kp[j+1],pf=Math.min(1,Math.max(0,(u-p1[0])/(p2[0]-p1[0])));
     const kx=p1[1]+(p2[1]-p1[1])*pf, kz=p1[2]+(p2[2]-p1[2])*pf;
-    const fy=floorY(kx,kz),cy=kobaton.position.y;kobaton.position.set(kx,walking?cy+(fy-cy)*(1-Math.pow(.82,DT)):fy,kz);
+    const fy=floorY(kx,kz)+.05,cy=kobaton.position.y;kobaton.position.set(kx,walking?cy+(fy-cy)*(1-Math.pow(.82,DT)):fy,kz);
     const sr=.42;kShadow.position.y=Math.max(floorY(kx,kz),floorY(kx+sr,kz),floorY(kx-sr,kz),floorY(kx,kz+sr),floorY(kx,kz-sr))-kobaton.position.y+.02;
     const dx=p2[1]-p1[1], dz=p2[2]-p1[2];
-    kTargetYaw=walking&&Math.hypot(dx,dz)>.05?Math.atan2(dx,dz):p2[3];
+    kTargetYaw=walking&&Math.hypot(dx,dz)>.05?Math.atan2(dx,dz):(pf<.5?p1[3]:p2[3]);
     turnStep(walking?.09:.12);
   }
   const w=walking?Math.sin(kw*3.5):0;
@@ -1388,21 +1445,22 @@ let lx=0,lz=0,walked=0,kw=0;   // kw = Kobaton's own walked distance (the camera
 function tick(now){
   if(!mv)return;
   const u=Math.max(0,Math.min(1,(now-mv.t)/(mv.k.d||3000))),sm=u*u*(3-2*u);
-  pose(mv.k,mv.k.lin?.7*u+.3*sm:sm,u<1);
+  pose(mv.k,mv.k.lin?.7*u+.3*sm:sm,u<1&&!mv.k.still);
   const d=Math.hypot(cam.position.x-lx,cam.position.z-lz);lx=cam.position.x;lz=cam.position.z;walked+=d;
   if(mv._kl)kw+=Math.hypot(kobaton.position.x-mv._kl.x,kobaton.position.z-mv._kl.z);mv._kl={x:kobaton.position.x,z:kobaton.position.z};
   // (no head-bob: the camera glides smoothly now that the player is the Kobaton character, not a first-person view)
   ren.render(scene,cam);
   if(u<1)requestAnimationFrame(tick);
   else{
-    st=mv.to;if(st==='d')GOLEM.target=0;if(st==='lp'||st==='rp'||st==='c'||st==='cp'||st==='gp'||st==='mp'||st==='sp'||st==='l'||st==='r'||st==='m'||st==='g'||st==='s'||st==='q'||st==='qp')kLeanT=st==='sp'?-.2:st==='s'?-.45:-.6;
+    const _sk=mv.k.still,_kl=kLeanT;st=mv.to;if(st==='d')GOLEM.target=0;if(st==='lp'||st==='rp'||st==='c'||st==='cp'||st==='gp'||st==='mp'||st==='sp'||st==='l'||st==='r'||st==='m'||st==='g'||st==='s'||st==='q'||st==='qp')kLeanT=st==='sp'?-.2:st==='s'?-.45:-.6;
+    if(_sk)kLeanT=_kl;
     if(mv.k.kp)kTargetYaw=mv.k.kp[mv.k.kp.length-1][3];
-    mv=null;
+    mv=null;updateNav();
     kLegs[0].rotation.x=kLegs[1].rotation.x=kPivot.rotation.z=kPivot.position.y=0;if(st!=='d'&&typeof kWings!=='undefined'){kWings[0].rotation.z=.2;kWings[1].rotation.z=-.2;}
     ren.render(scene,cam);
   }
 }
-const VIDS=[[Q.vid,-56.91],[vid,-8.91],[M.vid,-40.91],[G.vid,-24.91]];let vgT=0,vOn=null;
+const VIDS=[[Q.vid,-60.91],[vid,-12.91],[M.vid,-44.91],[G.vid,-28.91]];let vgT=0,vOn=null;
 const VID_PLAY=7,VID_PRELOAD=15;   // only the ONE nearest clip plays, and only while its painting is within 7 m; others sit paused (no decode, no texture upload)
 function startPlay(v){   // measure delay from play() to first available video frame; sample dropped frames while playing
   v._playRequestedAt=performance.now();v._awaitingFirstFrame=true;
@@ -1503,9 +1561,11 @@ function paintK(now){
     if(st==='d'){const b=now*.001;turnStep(.1);kPivot.position.y=(GOLEM.alive>.5?.7:1.05)+Math.sin(b*5)*.05;kWings[0].rotation.z=.4+Math.sin(b*14)*.6;kWings[1].rotation.z=-(.4+Math.sin(b*14)*.6);kLegs[0].rotation.x=kLegs[1].rotation.x=.3;}
     else if(st==='e')dance(now);else if(kPivot.rotation.x||kPivot.rotation.z){kPivot.rotation.x=0;kPivot.rotation.z=0;}else if(st==='s'||st==='sp')paintK(now);else{
     turnStep(.1);
-    const s=Math.sin(now*.0025);
-    kPivot.position.y=Math.abs(s)*.008;
-    kTail.rotation.y=Math.sin(now*.004)*.06;}
+    const s=Math.sin(now*.0032);
+    kPivot.position.y=Math.abs(s)*.022;
+    if(st==='o'){kLeanT=Math.sin(now*.0018)*.08;headG.rotation.z=Math.sin(now*.0014)*.06;}
+    kWings[0].rotation.z=.15+Math.sin(now*.0038)*.09;kWings[1].rotation.z=-.15-Math.sin(now*.0038)*.09;
+    kTail.rotation.y=Math.sin(now*.0045)*.10;}
     ren.render(scene,cam);
   }
   requestAnimationFrame(idle);
@@ -1519,11 +1579,11 @@ function rippleOn(scr){
   return u;
 }
 let jh=null;
-const JG={k:'l',st:'lp',x:-8.91,url:'https://lucanicohe.github.io/goliath9000/',rip:rippleOn(vidScreen),pose:LP};      // Goliath 9000
+const JG={k:'l',st:'lp',x:-12.91,url:'https://lucanicohe.github.io/goliath9000/',rip:rippleOn(vidScreen),pose:LP};      // Goliath 9000
 const MIKA_URL='https://lucanicohe.github.io/mika/';
-const JGL={k:'g',st:'gp',x:-40.91,url:MIKA_URL,rip:rippleOn(M.screen),pose:GP};
+const JGL={k:'g',st:'gp',x:-44.91,url:MIKA_URL,rip:rippleOn(M.screen),pose:GP};
 
-const JM={k:'m',st:'mp',x:-24.91,url:'https://lucanicohe.github.io/guiltywebgl/',rip:rippleOn(G.screen),pose:MP};      // Guilty Lane
+const JM={k:'m',st:'mp',x:-28.91,url:'https://lucanicohe.github.io/guiltywebgl/',rip:rippleOn(G.screen),pose:MP};      // Guilty Lane
 function jumpIn(c){
   mv={};kLeanT=0;
   const p=kobaton.position,x0=p.x,y0=p.y,z0=p.z,t0=performance.now();
@@ -1559,29 +1619,161 @@ function jumpOut(c){   // back from the game: he pops out of the painting and la
     if(t>1800)kTargetYaw=h.yw;
     c.rip.uT.value=t/1000;c.rip.uA.value=t>250?Math.exp(-(t-250)/1100):0;
     turnStep(.15);ren.render(scene,cam);
-    if(t<2600)requestAnimationFrame(f);else{mv=null;c.rip.uA.value=0;kLeanT=-.6;}
+    if(t<2600)requestAnimationFrame(f);else{mv=null;c.rip.uA.value=0;kLeanT=-.6;updateNav();}
   })(t0);
 }
 addEventListener('pageshow',e=>{if(e.persisted&&jh)jumpOut(jh.c);});
-addEventListener('click',e=>{
+const navEl={l:document.getElementById('nav-l'),r:document.getElementById('nav-r'),f:document.getElementById('nav-f'),z:document.getElementById('nav-z'),play:document.getElementById('nav-play'),btns:document.getElementById('nav-btns'),b:document.getElementById('nav-b')};
+const NAV_MAP={
+  o:{f:'c'},
+  c:{l:'l',r:'r',z:'cp'},
+  l:{l:'s',r:'c',z:'lp'},
+  s:{l:'m',r:'l',z:'sp'},
+  m:{l:'d',r:'s',z:'mp'},
+  d:{l:'g',r:'m'},
+  g:{l:'e',r:'d',z:'gp'},
+  e:{l:'q',r:'g'},
+  q:{r:'e',z:'qp'},
+  r:{l:'c',z:'rp'},
+  cp:{b:'c'},lp:{b:'l'},sp:{b:'s'},mp:{b:'m'},gp:{b:'g'},qp:{b:'q'},rp:{b:'r'}
+};
+const _pv3=new T.Vector3();
+function placeArr(el,wx,wy,wz){
+  if(!el)return;
+  cam.updateMatrixWorld();
+  _pv3.set(wx,wy,wz).project(cam);
+  el.style.left=Math.round((_pv3.x*0.5+0.5)*innerWidth)+'px';
+  el.style.top=Math.round((-_pv3.y*0.5+0.5)*innerHeight)+'px';
+}
+const ZOOM_PT={
+  c:[0.62,F+1.80,-5.50],
+  l:[-10.85,F+2.75,-5.85],
+  s:[SX-0.95,F+1.55,-6.30],
+  m:[-26.85,F+2.75,-5.85],
+  g:[-42.85,F+2.75,-5.85],
+  q:[-58.85,F+2.75,-5.85],
+  r:[10.45,F+2.60,-5.85]
+};
+// Slim round-capped arrow (Apple SF Symbols "arrow.up" form): shaft + open head, built from three round-capped strokes that merge into one glass shape.
+// H = arrow length, t = stroke thickness, tilt = slight human angle in degrees (0 = exact axis).
+const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything to the real button size
+  'nav-l':   {H:100,t:27,tilt:0},    // sideways move: straight
+  'nav-r':   {H:100,t:27,tilt:0},
+  'nav-f':   {H:118,t:30,tilt:0},    // into the museum: straight, biggest
+  'nav-z':   {H:90,t:27,tilt:8,tiltDown:-9,tiltUp:9},  // zoom: slight tilt; pointing up at the plaque it leans a little from left to right
+  'nav-play':{H:90,t:27,tilt:-9},
+  'nav-btns':{H:78,t:23,tilt:8},
+  'nav-tiny':{H:84,t:26,tilt:0},
+  'nav-b':   {H:66,t:23,tilt:0}      // back: short, straight
+};
+const ARR_BASE={up:0,right:90,down:180,left:270};
+function arrowCap(p1,p2,r){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],l=Math.hypot(dx,dy),nx=-dy/l*r,ny=dx/l*r,f=v=>v.toFixed(2);
+  return 'M'+f(p1[0]+nx)+' '+f(p1[1]+ny)+'L'+f(p2[0]+nx)+' '+f(p2[1]+ny)+'A'+r+' '+r+' 0 0 0 '+f(p2[0]-nx)+' '+f(p2[1]-ny)+'L'+f(p1[0]-nx)+' '+f(p1[1]-ny)+'A'+r+' '+r+' 0 0 0 '+f(p1[0]+nx)+' '+f(p1[1]+ny)+'Z';}
+let NB=168;   // arrow button size in px, follows the window height (see fitNav)
+function arrowGeo(id,dir,down,ox,oy){   // the four key points of an arrow, rotated, around (ox,oy)
+  const c=ARR_CFG[id]||{H:90,t:14,tilt:0},k=NB/168,H=c.H*k,w=H*.37;
+  const tilt=(down&&c.tiltDown!==undefined)?c.tiltDown:(id==='nav-z'&&dir==='up'&&c.tiltUp!==undefined)?c.tiltUp:c.tilt;
+  const a=((ARR_BASE[dir]||0)+tilt)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
+  const R=q=>[ox+q[0]*co-q[1]*si,oy+q[0]*si+q[1]*co];
+  return {tip:R([0,-H/2]),tail:R([0,H/2]),wl:R([-w,-H/2+w]),wr:R([w,-H/2+w]),r:c.t*k/2};
+}
+function arrowPath(id,dir,down){
+  const g=arrowGeo(id,dir,down,NB/2,NB/2);
+  return arrowCap(g.tail,g.tip,g.r)+arrowCap(g.tip,g.wl,g.r)+arrowCap(g.tip,g.wr,g.r);
+}
+function arrowExt(id,dir){   // real outline of the arrow relative to the middle of its button
+  const g=arrowGeo(id,dir,id==='nav-z'&&dir==='down',0,0),p=[g.tail,g.tip,g.wl,g.wr],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+  return {minx:Math.min(...xs)-g.r,maxx:Math.max(...xs)+g.r,miny:Math.min(...ys)-g.r,maxy:Math.max(...ys)+g.r};
+}
+function setArrDir(el,dir){const down=(el.id==='nav-z'&&dir==='down'),key=dir+'|'+(down?1:0);if(el._d===key)return;el._d=key;el.dataset.dir=dir;const d=arrowPath(el.id,dir,down);el.querySelectorAll("path").forEach(p=>p.setAttribute("d",d));el.querySelector(".g").style.clipPath="path('"+d+"')";}
+const ZOOM_DOWN={l:[-12.91,F+.5,-5.85],m:[-28.91,F+.5,-5.85],g:[-44.91,F+.5,-5.85],q:[-60.91,F+.5,-5.85],r:[12.0,F+.5,-5.85]};   // below the artwork, comes from the bottom and points up at the plaque
+const ARR_RIGHT='M3 10h11V5l7 7-7 7v-5H3z',ARR_DOWN='M10 3v11H5l7 7 7-7h-5V3z';
+const PLAY_PT={lp:[-12.91,F+4.75,-5.85],mp:[-28.91,F+4.75,-5.85],gp:[-44.91,F+4.75,-5.85]};
+const BTN_PT={lp:[-12.91,F+0.78,-5.85],mp:[-28.91,F+0.78,-5.85],gp:[-44.91,F+0.78,-5.85],qp:[-60.91,F+0.78,-5.85]};
+function fitNav(){   // button size follows the window height (bigger arrows on big screens, still fine on phones)
+  NB=Math.max(140,Math.min(230,Math.round(innerHeight*.2)));
+  document.documentElement.style.setProperty('--nb',NB+'px');
+  Object.values(navEl).forEach(el=>{if(el){el._d=null;setArrDir(el,el.dataset.dir||'right');}});
+}
+fitNav();
+// starting plaque: the zoom arrow comes from below the plaque and points up at it (clear of the hologram)
+function bioRect(){   // the plaque's frame on screen, in px
+  bioPlaqueMesh.updateWorldMatrix(true,false);cam.updateMatrixWorld();
+  const h=bioPlaqueMesh.geometry.parameters.height+.1,w=BIO.W+.1;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const sx of[-1,1])for(const sy of[-1,1]){const v=bioPlaqueMesh.localToWorld(new T.Vector3(sx*w/2,sy*h/2,0)).project(cam),x=(v.x*.5+.5)*innerWidth,y=(-v.y*.5+.5)*innerHeight;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  return {x0,x1,y0,y1};
+}
+function placeBioArrow(el){
+  const r=bioRect(),g=arrowGeo('nav-z','up',false,0,0),e=arrowExt('nav-z','up'),M=10;
+  const c=bioPlaqueMesh.localToWorld(new T.Vector3(0,-bioPlaqueMesh.geometry.parameters.height/2,0)).project(cam);   // bottom middle of the plaque = where the pole is
+  let x=(c.x*.5+.5)*innerWidth-(g.tip[0]+g.tail[0])/2,y=r.y1+16-e.miny;   // middle of the (slightly leaning) arrow on the plaque's centre line, 16 px below the frame
+  x=Math.max(NB/2+M,Math.min(innerWidth-NB/2-M,x));y=Math.min(innerHeight-NB/2-M,y);
+  el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
+}
+function bioNear(cx,cy){const r=bioRect(),mx=innerHeight*.2,my=innerHeight*.12;return cx>r.x0-mx&&cx<r.x1+mx&&cy>r.y0-my&&cy<r.y1+my;}   // a click close to the plaque counts too
+const TINY_SETS={lp:()=>btnHits,mp:()=>G.btnHits,gp:()=>M.btnHits,qp:()=>Q.btnHits};
+function pressSt(i){if(st==='lp')pressBtn(i);else if(st==='mp')G.press(i);else if(st==='gp')M.press(i);else if(st==='qp')Q.press(i);}
+const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
+const _seenNav=new Set();
+const tinyEls=[];
+function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
+  const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.3),act=TINY_ACT[st]?TINY_ACT[st]():-1;
+  while(tinyEls.length<hs.length){const b=document.createElement('button');b.className='nav-arr nav-tiny';b.type='button';b.setAttribute('aria-label','Show this topic');b.innerHTML='<svg class="sh"><path/></svg><div class="g"></div>';
+    b.addEventListener('click',e=>{e.stopPropagation();_seenNav.add(st+':tiny:'+b._i);pressSt(b._i);updateTiny();});document.getElementById('nav-ui').appendChild(b);tinyEls.push(b);}
+  document.documentElement.style.setProperty('--tb',sz+'px');
+  const o=NB;NB=sz;const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2);NB=o;const d=arrowCap(g.tail,g.tip,g.r)+arrowCap(g.tip,g.wl,g.r)+arrowCap(g.tip,g.wr,g.r);
+  cam.updateMatrixWorld();
+  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
+    const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
+    _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.26,p.z-.06).project(cam);
+    b.style.left=Math.round((_pv3.x*.5+.5)*innerWidth)+'px';b.style.top=Math.round((-_pv3.y*.5+.5)*innerHeight)+'px';b.style.display='flex';
+    b.querySelectorAll('path').forEach(q=>q.setAttribute('d',d));b.querySelector('.g').style.clipPath="path('"+d+"')";});
+}
+function updateNav(){
+  const m=(!mv&&NAV_MAP[st])||{};
+  ['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(!el)return;const hide=(k==='f'||k==='z')&&_seenNav.has(st+':'+k);if(m[k]&&!hide){el.style.display='flex';el.dataset.to=m[k];}else el.style.display='none';});
+  if(!mv&&ZOOM_PT[st]&&!_seenNav.has(st+':z')){
+    if(st==='c'){setArrDir(navEl.z,'up');placeBioArrow(navEl.z);}
+    else{const dn=ZOOM_DOWN[st];setArrDir(navEl.z,dn?'up':'right');placeArr(navEl.z,...(dn||ZOOM_PT[st]));}
+  }
+  if(navEl.play)navEl.play.style.display='none';   // no jump-in arrow (click the painting itself)
+  if(navEl.btns)navEl.btns.style.display='none';   // the one big arrow over the buttons is gone: every button gets its own tiny arrow
+  updateTiny();
+  {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='26px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
+}
+function goTo(to){
+  if(mv||!to||!paths[st]||!paths[st][to])return;
+  vgT=0;vidGate(performance.now());
+  const zm=(st.length===2&&st[1]==='p')||(to.length===2&&to[1]==='p');   // zoom into / out of a plaque
+  if(!zm)kLeanT=0;
+  GOLEM.target=(st==='d'&&to==='g')?1:(st==='g'&&to==='d')?1:0;
+  {const kk=paths[st][to];if((st==='s'||st==='sp')&&kk&&kk.kp)kk.kp[0]=[0,kobaton.position.x,kobaton.position.z,kPivot.rotation.y];}
+  if(zm){const kk=paths[st][to],kx=kobaton.position.x,kz=kobaton.position.z;if(kk){kk.kp=[[0,kx,kz,kTargetYaw],[1,kx,kz,kTargetYaw]];kk.still=1;}}   // Kobaton does not move or walk while the camera zooms
+  mv={k:paths[st][to],to,t:performance.now()};
+  updateNav();
+  requestAnimationFrame(tick);
+}
+['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(el)el.addEventListener('click',e=>{e.stopPropagation();if(k==='f'||k==='z')_seenNav.add(st+':'+k);goTo(el.dataset.to);});});
+if(navEl.play)navEl.play.addEventListener('click',e=>{e.stopPropagation();if(st==='lp')jumpIn(JG);else if(st==='mp'&&JM.url)jumpIn(JM);else if(st==='gp')jumpIn(JGL);});
+let _bIdx=0;
+if(navEl.btns)navEl.btns.addEventListener('click',e=>{e.stopPropagation();_bIdx=(_bIdx+1)%6;if(st==='lp')pressBtn(_bIdx);else if(st==='mp')G.press(_bIdx%G.btnHits.length);else if(st==='gp')M.press(_bIdx%M.btnHits.length);else if(st==='qp')Q.press(_bIdx%Q.btnHits.length);});
+addEventListener('click',e=>{try{clickScene(e);}catch(err){console.warn('click',err);}try{updateTiny();}catch(err){}});
+function clickScene(e){
+  if(e.target.closest&&e.target.closest('#nav-ui'))return;
   vgT=0;vidGate(performance.now());   // a click is a user gesture: start the nearby clips now
   if(mv)return;
   ptr.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
   ray.setFromCamera(ptr,cam);
   const hit=(...o)=>ray.intersectObjects(o).length>0;
-  const wallXY=()=>{const d=ray.ray.direction,o=ray.ray.origin,t=(-5.9-o.z)/d.z;return[o.x+d.x*t,o.y+d.y*t];};
-  let to='c';
-  if(st==='c'){
-    const d=ray.ray.direction,o=ray.ray.origin,t=(-5.9-o.z)/d.z,x=o.x+d.x*t,y=o.y+d.y*t;   // where the click meets the back wall
-    to=y<F+.1?'o':hit(bioHit)?'cp':x<-3?'l':x>3.4?'r':'cp';   // floor = back outside, wall = go to what you clicked
-  }
-  else if(st==='l'){const d=ray.ray.direction,o=ray.ray.origin,t=(-5.9-o.z)/d.z,x=o.x+d.x*t,y=o.y+d.y*t;to=hit(lHit)?'lp':(y>F+.1&&x<-11.3)?'s':'c';}
-  else if(st==='m'){const[x,y]=wallXY();to=hit(G.hit)?'mp':(y>F+.1&&x<-27.3)?'d':'s';}
-  else if(st==='s'){const[x,y]=wallXY();to=hit(sHit,sPlaque)?'sp':(y>F+.1&&x<-19.3)?'m':'l';}
-  else if(st==='d'){const[x,y]=wallXY();to=(y>F+.1&&x<DX)?'g':'m';}
-  else if(st==='g'){const[x,y]=wallXY();to=hit(M.hit)?'gp':(y>F+.1&&x<-43.5)?'e':'d';}
-  else if(st==='e'){const[x,y]=wallXY();to=(y>F+.1&&x<EX)?'q':'g';}
-  else if(st==='q')to=hit(Q.hit)?'qp':'e';
+  let to=null;
+  if(st==='c'){if(hit(bioPlaqueMesh,bioHit)||bioNear(e.clientX,e.clientY))to='cp';}
+  else if(st==='l'){if(hit(lHit))to='lp';}
+  else if(st==='m'){if(hit(G.hit))to='mp';}
+  else if(st==='s'){if(hit(sHit,sPlaque))to='sp';}
+  else if(st==='g'){if(hit(M.hit))to='gp';}
+  else if(st==='q'){if(hit(Q.hit))to='qp';}
+  else if(st==='r'){if(hit(plaqueMesh,rHit))to='rp';}
+  else if(st==='cp')to='c';
   else if(st==='qp'){const h=ray.intersectObjects(Q.btnHits)[0];if(h){Q.press(h.object.userData.i);return;}to='q';}
   else if(st==='mp'){
     const h=ray.intersectObjects(G.btnHits)[0];
@@ -1596,7 +1788,6 @@ addEventListener('click',e=>{
     if(hit(M.screen,M.mat)){jumpIn(JGL);return;}
     to='g';
   }
-  else if(st==='r')to=hit(plaqueMesh,rHit)?'rp':'c';
   else if(st==='lp'){
     const h=ray.intersectObjects(btnHits)[0];
     if(h){pressBtn(h.object.userData.i);return;}
@@ -1604,12 +1795,8 @@ addEventListener('click',e=>{
     to='l';
   }
   else if(st==='rp')to='r';
-  kLeanT=0;
-  GOLEM.target=(st==='d'&&to==='g')?1:(st==='g'&&to==='d')?1:0;
-  {const kk=paths[st][to];if((st==='s'||st==='sp')&&kk&&kk.kp)kk.kp[0]=[0,kobaton.position.x,kobaton.position.z,kPivot.rotation.y];}
-  mv={k:paths[st][to],to,t:performance.now()};
-  requestAnimationFrame(tick);
-});
+  if(to)goTo(to);
+}
 
 function size(reason){
   const w=innerWidth,h=innerHeight;
@@ -1620,8 +1807,8 @@ function size(reason){
   if(lastRatio===null||Math.abs(r-lastRatio)>1e-4){PR_LOG.push({t_ms:+(performance.now()-PERF_T0).toFixed(1),timestamp:new Date().toISOString(),pixel_ratio:+r.toFixed(4),previous_ratio:lastRatio===null?null:+lastRatio.toFixed(4),avg_frame_ms:+pA.toFixed(2),reason:reason||'resize',width:w,height:h,canvas_width:ren.domElement.width,canvas_height:ren.domElement.height});lastRatio=r;}
   ren.render(scene,cam);
 }
-addEventListener('resize',()=>size('resize'));
-pose(ENT,0,false);lx=cam.position.x;lz=cam.position.z;size('init');
+addEventListener('resize',()=>{size('resize');fitNav();bioFrame();updateNav();});
+pose(ENT,0,false);lx=cam.position.x;lz=cam.position.z;size('init');updateNav();
 try{const nv=performance.getEntriesByType('navigation')[0],fl=sessionStorage.getItem('kobJump');sessionStorage.removeItem('kobJump');if(fl&&nv&&nv.type==='back_forward'){const c=fl==='g'?JGL:fl==='m'?JM:JG;st=c.st;pose(c.pose,1,false);lx=cam.position.x;lz=cam.position.z;jumpOut(c);}}catch(e){}
 
 // ---- AGENT REPORT (the one JSON handoff): on localhost the recorder is always on (add ?noperf to turn it off). On a live site it only runs with ?perf or ?debug. Walk around, then press the Ü key (no button, hidden on purpose, dev only): gallery_report.json (frame times, device, scene, settings, errors, state) is saved in the gallery folder and Downloads. Agents read that file instead of guessing. window.__report() returns the same object. ----

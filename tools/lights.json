@@ -2,10 +2,10 @@
  "_readme": "Spots may override color, intensity, distance, angle_deg, penumbra, decay (see hologram_key, hologram_fill, bio_plaque_cool: baked only, they are NOT live lights in index.html). ambient_boost = how much bounced light the rooms get on top of the lamps (raise it for brighter rooms, lower for moodier). The lights the baker uses. They are copied from the LIGHTING section of index.html. If you change a light in index.html, change it here too, then double-click Bake_Lights.command. Hologram bay: platform_key, hologram_key, hologram_glow, bio_plaque_cool are baked only. ambient_zones darkens the bounced light inside the hallway so its lamps read (min/max box, scale, soft = fade metres per axis).",
  "floor_y": 1.2,
  "lightmap_scale": 3.9,
- "ambient_boost": 0.85,
+ "ambient_boost": 0.68,
  "ambient": {
-  "color": "0xfff0e0",
-  "intensity": 0.45
+  "color": "0xeef2f6",
+  "intensity": 0.40
  },
  "directional": [
   {
@@ -41,218 +41,62 @@
   "list": [
    {
     "pos": [
-     -8,
+     -9.7,
      6.7,
-     -2
+     -3.2
     ],
     "target": [
-     -8,
-     4.2,
-     -6
+     -9.7,
+     3.97,
+     -5.94
     ]
    },
    {
     "pos": [
-     8,
+     12.0,
      6.7,
-     -2
+     -3.2
     ],
     "target": [
-     8,
-     4.2,
-     -6
+     12.0,
+     3.82,
+     -5.94
     ]
    },
    {
     "pos": [
-     -8,
+     -25.7,
      6.7,
-     -4
+     -3.2
     ],
     "target": [
-     -8,
-     4.2,
-     -5
+     -25.7,
+     3.97,
+     -5.94
     ]
    },
    {
     "pos": [
-     8,
+     -41.7,
      6.7,
-     -4
+     -3.2
     ],
     "target": [
-     8,
-     4.2,
-     -5
+     -41.7,
+     3.97,
+     -5.94
     ]
    },
    {
     "pos": [
-     -16,
+     -57.7,
      6.7,
-     -2
+     -3.2
     ],
     "target": [
-     -16,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -16,
-     6.7,
-     -4
-    ],
-    "target": [
-     -16,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     -24,
-     6.7,
-     -2
-    ],
-    "target": [
-     -24,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -24,
-     6.7,
-     -4
-    ],
-    "target": [
-     -24,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     -32,
-     6.7,
-     -2
-    ],
-    "target": [
-     -32,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -32,
-     6.7,
-     -4
-    ],
-    "target": [
-     -32,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     -40,
-     6.7,
-     -2
-    ],
-    "target": [
-     -40,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -40,
-     6.7,
-     -4
-    ],
-    "target": [
-     -40,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     -48,
-     6.7,
-     -2
-    ],
-    "target": [
-     -48,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -48,
-     6.7,
-     -4
-    ],
-    "target": [
-     -48,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     -56,
-     6.7,
-     -2
-    ],
-    "target": [
-     -56,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     -56,
-     6.7,
-     -4
-    ],
-    "target": [
-     -56,
-     4.2,
-     -5
-    ]
-   },
-   {
-    "pos": [
-     16,
-     6.7,
-     -2
-    ],
-    "target": [
-     16,
-     4.2,
-     -6
-    ]
-   },
-   {
-    "pos": [
-     16,
-     6.7,
-     -4
-    ],
-    "target": [
-     16,
-     4.2,
-     -5
+     -57.7,
+     3.97,
+     -5.94
     ]
    },
    {
@@ -260,56 +104,75 @@
     "pos": [
      0,
      6.9,
-     -3.3
+     -2.5
     ],
     "target": [
      0,
-     2.3,
+     1.8,
      -6.8
     ],
-    "color": "0xffe6bc",
-    "intensity": 2.4,
-    "distance": 12,
-    "angle_deg": 24,
-    "penumbra": 0.85,
+    "color": "0xfff6e8",
+    "intensity": 2.2,
+    "distance": 14,
+    "angle_deg": 28,
+    "penumbra": 0.65,
     "decay": 1.4
    },
    {
     "name": "plaque_key",
     "pos": [
-     0,
-     4.2,
-     -4.0
+     2.65,
+     6.6,
+     -3.4
     ],
     "target": [
-     0,
-     1.8,
-     -6.3999999999999995
+     2.65,
+     2.72,
+     -6.0
     ],
-    "color": "0xfff0d8",
-    "intensity": 1.0,
-    "distance": 6,
-    "angle_deg": 16,
-    "penumbra": 0.8,
+    "color": "0xfff4e0",
+    "intensity": 1.4,
+    "distance": 10,
+    "angle_deg": 22,
+    "penumbra": 0.7,
     "decay": 1.4
    },
    {
-    "name": "arch_wash",
+    "name": "bay_left_spot",
     "pos": [
-     0,
+     -4.2,
      6.9,
-     -6.0
+     -2.5
     ],
     "target": [
-     0,
-     3.5,
-     -10.19
+     -4.8,
+     3.2,
+     -6.5
     ],
-    "color": "0xfff0e0",
-    "intensity": 1.2,
-    "distance": 10,
-    "angle_deg": 34,
-    "penumbra": 0.9,
+    "color": "0xf4f7fa",
+    "intensity": 1.4,
+    "distance": 14,
+    "angle_deg": 38,
+    "penumbra": 0.75,
+    "decay": 1.4
+   },
+   {
+    "name": "bay_right_spot",
+    "pos": [
+     4.2,
+     6.9,
+     -2.5
+    ],
+    "target": [
+     4.8,
+     3.2,
+     -6.5
+    ],
+    "color": "0xf4f7fa",
+    "intensity": 1.4,
+    "distance": 14,
+    "angle_deg": 38,
+    "penumbra": 0.75,
     "decay": 1.4
    },
    {
@@ -324,11 +187,11 @@
      3.8,
      -16.59
     ],
-    "color": "0xffd9a0",
-    "intensity": 1.6,
+    "color": "0xffe0b0",
+    "intensity": 1.4,
     "distance": 7,
-    "angle_deg": 22,
-    "penumbra": 0.8,
+    "angle_deg": 18,
+    "penumbra": 0.65,
     "decay": 1.5
    }
   ]
@@ -340,74 +203,30 @@
   "decay": 2,
   "list": [
    [
-    -16.055,
+    -20.055,
     5.2,
     -9.5
    ],
    [
-    -32.055,
+    -36.055,
     5.2,
     -9.5
    ],
    [
-    -48.055,
+    -52.055,
     5.2,
     -9.5
    ],
    {
     "pos": [
      0,
-     6.4,
-     -5.0
+     6.5,
+     -6.5
     ],
-    "color": "0xffe9c8",
-    "intensity": 0.9,
-    "distance": 13,
-    "decay": 1.6
-   },
-   {
-    "pos": [
-     0,
-     6.4,
-     -9.0
-    ],
-    "color": "0xffe9c8",
-    "intensity": 0.9,
-    "distance": 13,
-    "decay": 1.6
-   },
-   {
-    "pos": [
-     -5.5,
-     6.4,
-     -5.5
-    ],
-    "color": "0xffe9c8",
-    "intensity": 0.6,
-    "distance": 12,
-    "decay": 1.6
-   },
-   {
-    "pos": [
-     5.5,
-     6.4,
-     -5.5
-    ],
-    "color": "0xffe9c8",
-    "intensity": 0.6,
-    "distance": 12,
-    "decay": 1.6
-   },
-   {
-    "pos": [
-     0,
-     5.2,
-     -13.59
-    ],
-    "color": "0xff8a70",
-    "intensity": 0.5,
-    "distance": 8,
-    "decay": 1.8
+    "color": "0xf4f7fa",
+    "intensity": 0.12,
+    "distance": 14,
+    "decay": 1.5
    }
   ]
  },
@@ -426,7 +245,7 @@
     7.2,
     -10.59
    ],
-   "scale": 0.15,
+   "scale": 0.08,
    "soft": [
     0.3,
     0,
