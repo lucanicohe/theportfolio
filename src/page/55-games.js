@@ -41,9 +41,9 @@ function mkGame(o){
 }
 
 // ---- mika.exe (x -40.91): 4:3 frame, old school Windows XP style ----
-const M=mkGame({id:'mika',x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika_copy.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
+const M=mkGame({id:'mika',x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
   hj:'',he:'',
-  BTN:[{n:'Game',c:0x2ecc55,v:'mika_copy.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
+  BTN:[{n:'Game',c:0x2ecc55,v:'mika.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
   META:{g:['ミカ.exe','mika.exe','HTML / JavaScript','HTML / JavaScript'],d:['2Dアート','2D','Photoshop','Photoshop'],u:['UI','UI','Photoshop / HTML','Photoshop / HTML'],e:['エフェクト (VFX)','VFX','Photoshop / JavaScript','Photoshop / JavaScript'],p:['企画','Planning','PowerPoint','PowerPoint']},
   TXT:{
     g:["ミカ.exeは、ゲームジャムで1週間、HTMLとJavaScriptで一人で作った日本風ホラーノベルゲームです。AIは作業を速める道具として使い、アイデアとデザインは私のものです。絵画をクリックすると、ゲームをプレイできます。",

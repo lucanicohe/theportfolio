@@ -175,8 +175,7 @@
 .nav-arr .g{position:absolute;inset:0;background:var(--ac,#dfe9f5);opacity:.92;transition:opacity .18s ease,filter .18s ease}
 .nav-arr:hover .g{opacity:1;filter:brightness(1.12)}
 /* one colour per job: movement = white, zoom = grey, topic arrows = their button colour */
-#nav-l,#nav-r,#nav-f,#nav-b{--ac:#ffffff}
-#nav-z{--ac:#b4b4b9}
+#nav-l,#nav-r,#nav-f,#nav-b,#nav-z{--ac:#ffffff}
 #nav-play{--ac:#b44cff}
 #nav-btns{--ac:#19c9d6}
 .nav-tiny{--ac:#19c9d6}
@@ -832,7 +831,7 @@ function standPlaque(name,x,z,rot,w,jpTitle,jpBody,enTitle,enBody){   // lobby-s
   return cm;
 }
 const vid=document.createElement('video');
-let vidScreen,vidMat;vid.src=clip('goliath9000.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
+let vidScreen,vidMat;vid.src=clip('goliathgameplay1.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
 const pVid=new T.VideoTexture(vid);vtFix(pVid,vid);
 pVid.minFilter=pVid.magFilter=T.LinearFilter;pVid.encoding=T.sRGBEncoding;
 // Video in the same slim black museum frame + cream mat as the middle painting
@@ -877,7 +876,7 @@ vidPlaqueMesh.userData.fit(()=>Object.keys(TXT).map(k=>[...TXT[k],...META[k],k==
 // Button plaque under the video frame, above the wood paneling: vertical, 4 coloured cylinder buttons
 const GHJ='',GHE='';   // coloured line on the Game page
 const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks."],d:["モデルもリグも自分で作成。","I made the models and rigs."],u:["世界観に合わせたUIです。","UI built for the game's world."],e:["撃つ楽しさはエフェクトで決まる。","Effects make shooting fun."],v:["3週間で大手スタジオ級の画。","Big studio look in 3 weeks."]};
-const BTN=[{n:'Game',c:0x2ecc55,v:'goliath9000.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
+const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
 // One editable row of topic buttons (coloured cylinders + labels + hit areas under a painting).
 // Everything lives in one group, so ?edit can move/scale the row and recolour each button; layout.json stores it.
 function buttonRow(name,bx,by,BTN,btnHits){
@@ -985,9 +984,9 @@ function mkGame(o){
 }
 
 // ---- mika.exe (x -40.91): 4:3 frame, old school Windows XP style ----
-const M=mkGame({id:'mika',x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika_copy.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
+const M=mkGame({id:'mika',x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
   hj:'',he:'',
-  BTN:[{n:'Game',c:0x2ecc55,v:'mika_copy.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
+  BTN:[{n:'Game',c:0x2ecc55,v:'mika.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
   META:{g:['ミカ.exe','mika.exe','HTML / JavaScript','HTML / JavaScript'],d:['2Dアート','2D','Photoshop','Photoshop'],u:['UI','UI','Photoshop / HTML','Photoshop / HTML'],e:['エフェクト (VFX)','VFX','Photoshop / JavaScript','Photoshop / JavaScript'],p:['企画','Planning','PowerPoint','PowerPoint']},
   TXT:{
     g:["ミカ.exeは、ゲームジャムで1週間、HTMLとJavaScriptで一人で作った日本風ホラーノベルゲームです。AIは作業を速める道具として使い、アイデアとデザインは私のものです。絵画をクリックすると、ゲームをプレイできます。",
@@ -1605,14 +1604,14 @@ function placeArr(el,wx,wy,wz){
 }
 const ZOOM_PT={
   c:[0.62,F+1.80,-5.50],
-  l:[ZPLAQUE.l,F-0.15,-5.85],
+  l:[ZPLAQUE.l-0.35,F+1.3,-5.85],
   s:[ZPLAQUE.s,F-0.15,-4.5],
-  m:[ZPLAQUE.m,F-0.15,-5.85],
+  m:[ZPLAQUE.m-0.35,F+1.3,-5.85],
   d:[ZPLAQUE.d,F-0.15,-4.5],
-  g:[ZPLAQUE.g,F-0.15,-5.85],
+  g:[ZPLAQUE.g-0.35,F+1.3,-5.85],
   e:[ZPLAQUE.e,F-0.15,-4.5],
-  q:[ZPLAQUE.q,F-0.15,-5.85],
-  r:[ZPLAQUE.r,F-0.15,-5.85]
+  q:[ZPLAQUE.q-0.35,F+1.3,-5.85],
+  r:[ZPLAQUE.r-0.35,F+1.3,-5.85]
 };
 // Sharp museum-signage arrow: flat shaft + angular head, no rounded caps (H = length, t = shaft thickness, tilt = slight human angle in degrees).
 const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything to the real button size
@@ -1675,7 +1674,7 @@ const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.activ
 const _seenNav=new Set();
 const tinyEls=[];
 function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
-  const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.3),act=TINY_ACT[st]?TINY_ACT[st]():-1;
+  const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.48),act=TINY_ACT[st]?TINY_ACT[st]():-1;
   while(tinyEls.length<hs.length){const b=document.createElement('button');b.className='nav-arr nav-tiny';b.type='button';b.setAttribute('aria-label','Show this topic');b.innerHTML='<svg class="sh"><path/></svg><div class="g"></div>';
     b.addEventListener('click',e=>{e.stopPropagation();pressSt(b._i);updateTiny();});document.getElementById('nav-ui').appendChild(b);tinyEls.push(b);}
   document.documentElement.style.setProperty('--tb',sz+'px');
@@ -1684,7 +1683,7 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
   tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
     const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
-    _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.26,p.z-.06).project(cam);
+    _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.34,p.z-.06).project(cam);
     b.style.left=Math.round((_pv3.x*.5+.5)*innerWidth)+'px';b.style.top=Math.round((-_pv3.y*.5+.5)*innerHeight)+'px';b.style.display='flex';
     const gg=b.querySelector('.g');gg.style.clipPath="path('"+d+"')";if(col!==undefined)gg.style.background='#'+col.toString(16).padStart(6,'0');
     b.querySelectorAll('path').forEach(q=>q.setAttribute('d',d));});
@@ -1698,9 +1697,8 @@ function updateNav(){
   }
   if(navEl.play)navEl.play.style.display='none';   // no jump-in arrow (click the painting itself)
   if(navEl.btns)navEl.btns.style.display='none';   // the one big arrow over the buttons is gone: every button gets its own tiny arrow
-  if(navEl.b)navEl.b.style.setProperty('--ac', st.endsWith('p') ? '#b4b4b9' : '#ffffff');   // zoom out looks like the zoom arrow, walking back stays white
   updateTiny();
-  {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='26px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
+  {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='210px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
 }
 function goTo(to){
   if(mv||!to||!paths[st]||!paths[st][to])return;

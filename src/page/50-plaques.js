@@ -131,7 +131,7 @@ function standPlaque(name,x,z,rot,w,jpTitle,jpBody,enTitle,enBody){   // lobby-s
   return cm;
 }
 const vid=document.createElement('video');
-let vidScreen,vidMat;vid.src=clip('goliath9000.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
+let vidScreen,vidMat;vid.src=clip('goliathgameplay1.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
 const pVid=new T.VideoTexture(vid);vtFix(pVid,vid);
 pVid.minFilter=pVid.magFilter=T.LinearFilter;pVid.encoding=T.sRGBEncoding;
 // Video in the same slim black museum frame + cream mat as the middle painting
@@ -176,7 +176,7 @@ vidPlaqueMesh.userData.fit(()=>Object.keys(TXT).map(k=>[...TXT[k],...META[k],k==
 // Button plaque under the video frame, above the wood paneling: vertical, 4 coloured cylinder buttons
 const GHJ='',GHE='';   // coloured line on the Game page
 const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks."],d:["モデルもリグも自分で作成。","I made the models and rigs."],u:["世界観に合わせたUIです。","UI built for the game's world."],e:["撃つ楽しさはエフェクトで決まる。","Effects make shooting fun."],v:["3週間で大手スタジオ級の画。","Big studio look in 3 weeks."]};
-const BTN=[{n:'Game',c:0x2ecc55,v:'goliath9000.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
+const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
 // One editable row of topic buttons (coloured cylinders + labels + hit areas under a painting).
 // Everything lives in one group, so ?edit can move/scale the row and recolour each button; layout.json stores it.
 function buttonRow(name,bx,by,BTN,btnHits){

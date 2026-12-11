@@ -22,14 +22,14 @@ function placeArr(el,wx,wy,wz){
 }
 const ZOOM_PT={
   c:[0.62,F+1.80,-5.50],
-  l:[ZPLAQUE.l,F-0.15,-5.85],
+  l:[ZPLAQUE.l-0.35,F+1.3,-5.85],
   s:[ZPLAQUE.s,F-0.15,-4.5],
-  m:[ZPLAQUE.m,F-0.15,-5.85],
+  m:[ZPLAQUE.m-0.35,F+1.3,-5.85],
   d:[ZPLAQUE.d,F-0.15,-4.5],
-  g:[ZPLAQUE.g,F-0.15,-5.85],
+  g:[ZPLAQUE.g-0.35,F+1.3,-5.85],
   e:[ZPLAQUE.e,F-0.15,-4.5],
-  q:[ZPLAQUE.q,F-0.15,-5.85],
-  r:[ZPLAQUE.r,F-0.15,-5.85]
+  q:[ZPLAQUE.q-0.35,F+1.3,-5.85],
+  r:[ZPLAQUE.r-0.35,F+1.3,-5.85]
 };
 // Sharp museum-signage arrow: flat shaft + angular head, no rounded caps (H = length, t = shaft thickness, tilt = slight human angle in degrees).
 const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything to the real button size
@@ -92,7 +92,7 @@ const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.activ
 const _seenNav=new Set();
 const tinyEls=[];
 function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
-  const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.3),act=TINY_ACT[st]?TINY_ACT[st]():-1;
+  const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.48),act=TINY_ACT[st]?TINY_ACT[st]():-1;
   while(tinyEls.length<hs.length){const b=document.createElement('button');b.className='nav-arr nav-tiny';b.type='button';b.setAttribute('aria-label','Show this topic');b.innerHTML='<svg class="sh"><path/></svg><div class="g"></div>';
     b.addEventListener('click',e=>{e.stopPropagation();pressSt(b._i);updateTiny();});document.getElementById('nav-ui').appendChild(b);tinyEls.push(b);}
   document.documentElement.style.setProperty('--tb',sz+'px');
@@ -101,7 +101,7 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
   tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
     const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
-    _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.26,p.z-.06).project(cam);
+    _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.34,p.z-.06).project(cam);
     b.style.left=Math.round((_pv3.x*.5+.5)*innerWidth)+'px';b.style.top=Math.round((-_pv3.y*.5+.5)*innerHeight)+'px';b.style.display='flex';
     const gg=b.querySelector('.g');gg.style.clipPath="path('"+d+"')";if(col!==undefined)gg.style.background='#'+col.toString(16).padStart(6,'0');
     b.querySelectorAll('path').forEach(q=>q.setAttribute('d',d));});
@@ -115,9 +115,8 @@ function updateNav(){
   }
   if(navEl.play)navEl.play.style.display='none';   // no jump-in arrow (click the painting itself)
   if(navEl.btns)navEl.btns.style.display='none';   // the one big arrow over the buttons is gone: every button gets its own tiny arrow
-  if(navEl.b)navEl.b.style.setProperty('--ac', st.endsWith('p') ? '#b4b4b9' : '#ffffff');   // zoom out looks like the zoom arrow, walking back stays white
   updateTiny();
-  {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='26px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
+  {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='210px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
 }
 function goTo(to){
   if(mv||!to||!paths[st]||!paths[st][to])return;
