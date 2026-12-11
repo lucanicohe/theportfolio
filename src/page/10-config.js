@@ -12,6 +12,7 @@ const cam = new T.PerspectiveCamera(65, 1, 0.1, 260);
 cam.rotation.order = 'YXZ';
 // ---- quality settings (URL: ?pr=1.5 forces a pixel ratio, ?aa=1 / ?aa=0 forces MSAA, ?debug shows the overlay) ----
 const QS=new URLSearchParams(location.search),DPR=window.devicePixelRatio||1;
+const LANG=localStorage.getItem('gallery-lang')||'both';   // 'jp' | 'en' | 'both' (both = not chosen yet, the old bilingual look)
 // ---- layout.json: small position overrides (repo root), read before anything is built. Missing file/targets = the code defaults. ----
 const LAYOUT=(()=>{try{const x=new XMLHttpRequest();x.open('GET','layout.json',false);x.send();return x.status===200?JSON.parse(x.responseText):{};}catch(e){return{};}})();
 const EDIT=QS.has('edit'),EDIT_TARGETS=[];   // ?edit = the visual layout editor (Edit_Gallery.command)

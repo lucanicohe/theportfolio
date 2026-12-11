@@ -269,6 +269,7 @@ const cam = new T.PerspectiveCamera(65, 1, 0.1, 260);
 cam.rotation.order = 'YXZ';
 // ---- quality settings (URL: ?pr=1.5 forces a pixel ratio, ?aa=1 / ?aa=0 forces MSAA, ?debug shows the overlay) ----
 const QS=new URLSearchParams(location.search),DPR=window.devicePixelRatio||1;
+const LANG=localStorage.getItem('gallery-lang')||'both';   // 'jp' | 'en' | 'both' (both = not chosen yet, the old bilingual look)
 // ---- layout.json: small position overrides (repo root), read before anything is built. Missing file/targets = the code defaults. ----
 const LAYOUT=(()=>{try{const x=new XMLHttpRequest();x.open('GET','layout.json',false);x.send();return x.status===200?JSON.parse(x.responseText):{};}catch(e){return{};}})();
 const EDIT=QS.has('edit'),EDIT_TARGETS=[];   // ?edit = the visual layout editor (Edit_Gallery.command)
@@ -711,7 +712,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
   cW=Math.round(cW*QK);cH=Math.round(cH*QK);sc*=QK;   // plaque text is drawn at QK x the old canvas size (same layout, sharper glyphs)
   let paint;const bT=ctex(cW,cH,paint=(g,w,h)=>{
     // Museum wall-card layout (modelled on the Great Wave plaque photo): navy small line, big serif title, body, thin rule, then the English half in the same order.
-    const u0=w/cw,u=u0*ts;   // u0 = canvas pixels per world unit; u = the same scaled by ts, so the type is the same real size on every plaque whatever its canvas
+    const u0=w/cw,u=u0*ts*(LANG==='both'?1:1.3);   // one language only: use the freed space for bigger text   // u0 = canvas pixels per world unit; u = the same scaled by ts, so the type is the same real size on every plaque whatever its canvas
     g.fillStyle=hi?'#f8f4ea':'#f5f6fa';g.fillRect(0,0,w,h);
     g.textAlign='left';g.textBaseline='top';
     const NV=hi?'#6b4e1e':'#2b3a8a',SF='"Hiragino Mincho ProN","Yu Mincho",serif',SS='sans-serif';
@@ -741,6 +742,9 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       return py+L.length*lh;
     };
     let py=.24*u0;
+    if(LANG==='jp'){enSub=enTitle=enBody=enUnder=enHint='';}          // language switcher: only the chosen language is laid out
+    else if(LANG==='en'){jpSub=jpTitle=jpBody=jpUnder=jpHint='';}
+    const showJ=!!(jpBody||jpTitle||jpSub||jpUnder),showE=!!(enBody||enTitle||enSub||enUnder);
     const sj=jpUnder||jpSub;
     if(sj) py=wrap(sj,`600 ${fz(.066)}px ${SS}`,NV,PL,py,TW,.105*u)+.012*u;
     if(jpTitle){
@@ -748,7 +752,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       py=wrap(jpTitle,`700 ${fs}px ${SF}`,'#0d0d10',PL,py,TW,fs*1.25)+.05*u;
     }
     py=wrap(jpBody,`${hi?600:500} ${fz(hi?.098:.086)}px ${SS}`,hi?'#100e0a':'#1a1c21',PL,py,TW,.142*u);
-    py+=.06*u;g.fillStyle=hi?'#b8924a':'#4a5590';g.fillRect(PL,py,TW,Math.max(1,.0035*u));py+=.085*u;   // thin rule, same width as the text
+    if(showJ&&showE){py+=.06*u;g.fillStyle=hi?'#b8924a':'#4a5590';g.fillRect(PL,py,TW,Math.max(1,.0035*u));py+=.085*u;}   // thin rule only between the two languages
     const se=enUnder||enSub;
     if(se) py=wrap(se,`700 ${fz(hi?.082:.074)}px ${SS}`,NV,PL,py,TW,.105*u);
     if(enTitle) py=wrap(enTitle,`700 ${fz(hi?.09:.074)}px ${SS}`,'#0d0d10',PL,py,TW,.105*u)+.04*u;
@@ -879,16 +883,18 @@ const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks.
 const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
 // One editable row of topic buttons (coloured cylinders + labels + hit areas under a painting).
 // Everything lives in one group, so ?edit can move/scale the row and recolour each button; layout.json stores it.
+const BTN_JP={Game:'ゲーム','3D':'3D',UI:'UI',VFX:'VFX',Rendering:'レンダリング',Planning:'企画'};   // button labels in Japanese
 function buttonRow(name,bx,by,BTN,btnHits){
   const bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
   const mc=document.createElement('canvas').getContext('2d');mc.font='700 '+FS+'px sans-serif';
-  const lw=BTN.map(q=>mc.measureText(q.n).width/PX);
+  const lab=q=>LANG==='jp'?(BTN_JP[q.n]||q.n):q.n;
+  const lw=BTN.map(q=>mc.measureText(lab(q)).width/PX);
   const bw=pad*2+lw.reduce((u,v)=>u+v,0)+BTN.length*(bd+gap)+(BTN.length-1)*ig;
   const pos=[];let lx=pad;BTN.forEach((q,i)=>{pos.push(lx);lx+=bd+gap+lw[i]+ig;});
   const tx=ctex(Math.round(bw*PX),Math.round(bh*PX),(g,w,h)=>{
     g.fillStyle='#e8ebf0';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textBaseline='middle';g.textAlign='left';
     g.font='700 '+FS+'px sans-serif';
-    BTN.forEach((q,i)=>g.fillText(q.n,(pos[i]+bd+gap)*PX,h/2+2));
+    BTN.forEach((q,i)=>g.fillText(lab(q),(pos[i]+bd+gap)*PX,h/2+2));
   });
   tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
   const row=new T.Group();row.position.set(bx,by,zf);scene.add(row);
@@ -1583,7 +1589,7 @@ addEventListener('pageshow',e=>{if(e.persisted&&jh)jumpOut(jh.c);});
 const navEl={l:document.getElementById('nav-l'),r:document.getElementById('nav-r'),f:document.getElementById('nav-f'),z:document.getElementById('nav-z'),play:document.getElementById('nav-play'),btns:document.getElementById('nav-btns'),b:document.getElementById('nav-b')};
 const NAV_MAP={
   o:{f:'c'},
-  c:{l:'l',r:'r',z:'cp'},
+  c:{l:'l',r:'r',z:'cp',b:'o'},
   l:{l:'s',r:'c',z:'lp'},
   s:{l:'m',r:'l',z:'sp'},
   m:{l:'d',r:'s',z:'mp'},
@@ -1667,10 +1673,10 @@ function placeBioArrow(el){
   el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
 }
 function bioNear(cx,cy){const r=bioRect(),mx=innerHeight*.2,my=innerHeight*.12;return cx>r.x0-mx&&cx<r.x1+mx&&cy>r.y0-my&&cy<r.y1+my;}   // a click close to the plaque counts too
-const TINY_SETS={lp:()=>btnHits,mp:()=>G.btnHits,gp:()=>M.btnHits,qp:()=>Q.btnHits};
-const TINY_COLORS={lp:()=>BTN.map(q=>q.c),mp:()=>G.colors(),gp:()=>M.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
-function pressSt(i){_seenNav.add(st+':tiny:'+i);if(st==='lp')pressBtn(i);else if(st==='mp')G.press(i);else if(st==='gp')M.press(i);else if(st==='qp')Q.press(i);}   // a pressed topic button never shows its arrow again
-const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
+const TINY_SETS={l:()=>btnHits,lp:()=>btnHits,m:()=>G.btnHits,mp:()=>G.btnHits,g:()=>M.btnHits,gp:()=>M.btnHits,q:()=>Q.btnHits,qp:()=>Q.btnHits};
+const TINY_COLORS={l:()=>BTN.map(q=>q.c),lp:()=>BTN.map(q=>q.c),m:()=>G.colors(),mp:()=>G.colors(),g:()=>M.colors(),gp:()=>M.colors(),q:()=>Q.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
+function pressSt(i){_seenNav.add(st+':tiny:'+i);const r=st[0];if(r==='l')pressBtn(i);else if(r==='m')G.press(i);else if(r==='g')M.press(i);else if(r==='q')Q.press(i);}   // a pressed topic button never shows its arrow again
+const TINY_ACT={l:()=>seqB?BTN.indexOf(seqB):0,lp:()=>seqB?BTN.indexOf(seqB):0,m:()=>G.active(),mp:()=>G.active(),g:()=>M.active(),gp:()=>M.active(),q:()=>Q.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
 const _seenNav=new Set();
 const tinyEls=[];
 function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
@@ -1680,7 +1686,7 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
   document.documentElement.style.setProperty('--tb',sz+'px');
   const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2,sz),d=arrowPathFromGeo(g);
   cam.updateMatrixWorld();
-  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
+  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||h.userData.i===0||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}   // the Game button starts selected: it never needs an arrow
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
     const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
     _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.34,p.z-.06).project(cam);
@@ -1731,15 +1737,15 @@ function clickScene(e){
   const hit=(...o)=>ray.intersectObjects(o).length>0;
   let to=null;
   if(st==='c'){if(hit(bioPlaqueMesh,bioHit)||bioNear(e.clientX,e.clientY))to='cp';}
-  else if(st==='l'){if(hit(lHit))to='lp';}
-  else if(st==='m'){if(hit(G.hit))to='mp';}
+  else if(st==='l'){const h=ray.intersectObjects(btnHits)[0];if(h){pressSt(h.object.userData.i);return;}if(hit(lHit))to='lp';}
+  else if(st==='m'){const h=ray.intersectObjects(G.btnHits)[0];if(h){pressSt(h.object.userData.i);return;}if(hit(G.hit))to='mp';}
   else if(st==='s'){if(hit(sHit))to='sp';}
   else if(st==='d'){if(hit(dHit))to='dp';}
   else if(st==='e'){if(hit(eHit))to='ep';}
   else if(st==='dp')to='d';
   else if(st==='ep')to='e';
-  else if(st==='g'){if(hit(M.hit))to='gp';}
-  else if(st==='q'){if(hit(Q.hit))to='qp';}
+  else if(st==='g'){const h=ray.intersectObjects(M.btnHits)[0];if(h){pressSt(h.object.userData.i);return;}if(hit(M.hit))to='gp';}
+  else if(st==='q'){const h=ray.intersectObjects(Q.btnHits)[0];if(h){pressSt(h.object.userData.i);return;}if(hit(Q.hit))to='qp';}
   else if(st==='r'){if(hit(plaqueMesh,rHit))to='rp';}
   else if(st==='cp')to='c';
   else if(st==='qp'){const h=ray.intersectObjects(Q.btnHits)[0];if(h){pressSt(h.object.userData.i);return;}to='q';}
@@ -1779,6 +1785,22 @@ addEventListener('resize',()=>{size('resize');fitNav();bioFrame();updateNav();})
 pose(ENT,0,false);lx=cam.position.x;lz=cam.position.z;size('init');updateNav();
 try{const nv=performance.getEntriesByType('navigation')[0],fl=sessionStorage.getItem('kobJump');sessionStorage.removeItem('kobJump');if(fl&&nv&&nv.type==='back_forward'){const c=fl==='g'?JGL:fl==='m'?JM:JG;st=c.st;pose(c.pose,1,false);lx=cam.position.x;lz=cam.position.z;jumpOut(c);}}catch(e){}
 
+
+// ---- language switcher: two plain text buttons, top left, only while the intro is on screen ----
+(function(){
+  if(QS.has('edit'))return;
+  const KEY='gallery-lang',cur=localStorage.getItem(KEY);
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:18px;top:14px;z-index:60;display:flex;gap:18px;align-items:baseline';
+  const btn=(label,val)=>{const b=document.createElement('button');b.textContent=label;
+    b.style.cssText='padding:2px 0;background:none;border:none;border-bottom:1px solid rgba(242,233,216,.45);color:#f2e9d8;cursor:pointer;'
+      +'font:500 15px "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.05em;text-shadow:0 1px 2px rgba(0,0,0,.5);opacity:'+(cur===val?'1':'.65');
+    b.onclick=()=>{localStorage.setItem(KEY,val);location.reload();};return b;};
+  box.appendChild(btn('日本語','jp'));box.appendChild(btn('English','en'));
+  document.body.appendChild(box);
+  let shown=true;
+  PRE.push(()=>{const want=st==='o';if(want!==shown){shown=want;box.style.display=want?'flex':'none';}});   // intro only
+})();
 // ---- ?edit: visual layout editor (Unity-style transform gizmo). Opened by Edit_Gallery.command.
 // W / E / R = move / rotate / scale, X = snap (0.1 m / 15°), G = grid, Esc = deselect.
 // Select by clicking something or from the list. Export writes layout.json (+ lights.json), Bake lights re-bakes the lightmaps.

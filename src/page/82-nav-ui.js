@@ -1,7 +1,7 @@
 const navEl={l:document.getElementById('nav-l'),r:document.getElementById('nav-r'),f:document.getElementById('nav-f'),z:document.getElementById('nav-z'),play:document.getElementById('nav-play'),btns:document.getElementById('nav-btns'),b:document.getElementById('nav-b')};
 const NAV_MAP={
   o:{f:'c'},
-  c:{l:'l',r:'r',z:'cp'},
+  c:{l:'l',r:'r',z:'cp',b:'o'},
   l:{l:'s',r:'c',z:'lp'},
   s:{l:'m',r:'l',z:'sp'},
   m:{l:'d',r:'s',z:'mp'},
@@ -85,10 +85,10 @@ function placeBioArrow(el){
   el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
 }
 function bioNear(cx,cy){const r=bioRect(),mx=innerHeight*.2,my=innerHeight*.12;return cx>r.x0-mx&&cx<r.x1+mx&&cy>r.y0-my&&cy<r.y1+my;}   // a click close to the plaque counts too
-const TINY_SETS={lp:()=>btnHits,mp:()=>G.btnHits,gp:()=>M.btnHits,qp:()=>Q.btnHits};
-const TINY_COLORS={lp:()=>BTN.map(q=>q.c),mp:()=>G.colors(),gp:()=>M.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
-function pressSt(i){_seenNav.add(st+':tiny:'+i);if(st==='lp')pressBtn(i);else if(st==='mp')G.press(i);else if(st==='gp')M.press(i);else if(st==='qp')Q.press(i);}   // a pressed topic button never shows its arrow again
-const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
+const TINY_SETS={l:()=>btnHits,lp:()=>btnHits,m:()=>G.btnHits,mp:()=>G.btnHits,g:()=>M.btnHits,gp:()=>M.btnHits,q:()=>Q.btnHits,qp:()=>Q.btnHits};
+const TINY_COLORS={l:()=>BTN.map(q=>q.c),lp:()=>BTN.map(q=>q.c),m:()=>G.colors(),mp:()=>G.colors(),g:()=>M.colors(),gp:()=>M.colors(),q:()=>Q.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
+function pressSt(i){_seenNav.add(st+':tiny:'+i);const r=st[0];if(r==='l')pressBtn(i);else if(r==='m')G.press(i);else if(r==='g')M.press(i);else if(r==='q')Q.press(i);}   // a pressed topic button never shows its arrow again
+const TINY_ACT={l:()=>seqB?BTN.indexOf(seqB):0,lp:()=>seqB?BTN.indexOf(seqB):0,m:()=>G.active(),mp:()=>G.active(),g:()=>M.active(),gp:()=>M.active(),q:()=>Q.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
 const _seenNav=new Set();
 const tinyEls=[];
 function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
@@ -98,7 +98,7 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
   document.documentElement.style.setProperty('--tb',sz+'px');
   const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2,sz),d=arrowPathFromGeo(g);
   cam.updateMatrixWorld();
-  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
+  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||h.userData.i===0||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}   // the Game button starts selected: it never needs an arrow
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
     const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
     _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.34,p.z-.06).project(cam);

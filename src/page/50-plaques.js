@@ -11,7 +11,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
   cW=Math.round(cW*QK);cH=Math.round(cH*QK);sc*=QK;   // plaque text is drawn at QK x the old canvas size (same layout, sharper glyphs)
   let paint;const bT=ctex(cW,cH,paint=(g,w,h)=>{
     // Museum wall-card layout (modelled on the Great Wave plaque photo): navy small line, big serif title, body, thin rule, then the English half in the same order.
-    const u0=w/cw,u=u0*ts;   // u0 = canvas pixels per world unit; u = the same scaled by ts, so the type is the same real size on every plaque whatever its canvas
+    const u0=w/cw,u=u0*ts*(LANG==='both'?1:1.3);   // one language only: use the freed space for bigger text   // u0 = canvas pixels per world unit; u = the same scaled by ts, so the type is the same real size on every plaque whatever its canvas
     g.fillStyle=hi?'#f8f4ea':'#f5f6fa';g.fillRect(0,0,w,h);
     g.textAlign='left';g.textBaseline='top';
     const NV=hi?'#6b4e1e':'#2b3a8a',SF='"Hiragino Mincho ProN","Yu Mincho",serif',SS='sans-serif';
@@ -41,6 +41,9 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       return py+L.length*lh;
     };
     let py=.24*u0;
+    if(LANG==='jp'){enSub=enTitle=enBody=enUnder=enHint='';}          // language switcher: only the chosen language is laid out
+    else if(LANG==='en'){jpSub=jpTitle=jpBody=jpUnder=jpHint='';}
+    const showJ=!!(jpBody||jpTitle||jpSub||jpUnder),showE=!!(enBody||enTitle||enSub||enUnder);
     const sj=jpUnder||jpSub;
     if(sj) py=wrap(sj,`600 ${fz(.066)}px ${SS}`,NV,PL,py,TW,.105*u)+.012*u;
     if(jpTitle){
@@ -48,7 +51,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       py=wrap(jpTitle,`700 ${fs}px ${SF}`,'#0d0d10',PL,py,TW,fs*1.25)+.05*u;
     }
     py=wrap(jpBody,`${hi?600:500} ${fz(hi?.098:.086)}px ${SS}`,hi?'#100e0a':'#1a1c21',PL,py,TW,.142*u);
-    py+=.06*u;g.fillStyle=hi?'#b8924a':'#4a5590';g.fillRect(PL,py,TW,Math.max(1,.0035*u));py+=.085*u;   // thin rule, same width as the text
+    if(showJ&&showE){py+=.06*u;g.fillStyle=hi?'#b8924a':'#4a5590';g.fillRect(PL,py,TW,Math.max(1,.0035*u));py+=.085*u;}   // thin rule only between the two languages
     const se=enUnder||enSub;
     if(se) py=wrap(se,`700 ${fz(hi?.082:.074)}px ${SS}`,NV,PL,py,TW,.105*u);
     if(enTitle) py=wrap(enTitle,`700 ${fz(hi?.09:.074)}px ${SS}`,'#0d0d10',PL,py,TW,.105*u)+.04*u;
@@ -179,16 +182,18 @@ const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks.
 const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
 // One editable row of topic buttons (coloured cylinders + labels + hit areas under a painting).
 // Everything lives in one group, so ?edit can move/scale the row and recolour each button; layout.json stores it.
+const BTN_JP={Game:'ゲーム','3D':'3D',UI:'UI',VFX:'VFX',Rendering:'レンダリング',Planning:'企画'};   // button labels in Japanese
 function buttonRow(name,bx,by,BTN,btnHits){
   const bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
   const mc=document.createElement('canvas').getContext('2d');mc.font='700 '+FS+'px sans-serif';
-  const lw=BTN.map(q=>mc.measureText(q.n).width/PX);
+  const lab=q=>LANG==='jp'?(BTN_JP[q.n]||q.n):q.n;
+  const lw=BTN.map(q=>mc.measureText(lab(q)).width/PX);
   const bw=pad*2+lw.reduce((u,v)=>u+v,0)+BTN.length*(bd+gap)+(BTN.length-1)*ig;
   const pos=[];let lx=pad;BTN.forEach((q,i)=>{pos.push(lx);lx+=bd+gap+lw[i]+ig;});
   const tx=ctex(Math.round(bw*PX),Math.round(bh*PX),(g,w,h)=>{
     g.fillStyle='#e8ebf0';g.fillRect(0,0,w,h);g.fillStyle='#14161a';g.textBaseline='middle';g.textAlign='left';
     g.font='700 '+FS+'px sans-serif';
-    BTN.forEach((q,i)=>g.fillText(q.n,(pos[i]+bd+gap)*PX,h/2+2));
+    BTN.forEach((q,i)=>g.fillText(lab(q),(pos[i]+bd+gap)*PX,h/2+2));
   });
   tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
   const row=new T.Group();row.position.set(bx,by,zf);scene.add(row);
