@@ -15,7 +15,7 @@ How it works (same idea as a game engine, but done once, offline):
   4. ambient light is darkened a little in corners / under things (ambient occlusion, from 24 sky directions)
 
 Options:  --fast   quicker, rougher shadows (about 3x faster, good for testing)
-          --ao 0.4 strength of corner darkening, 0 = off (default 0.4)
+          --ao 0.62 strength of corner darkening, 0 = off (default 0.62)
           --out DIR write somewhere else (default assets/lightmaps)
 """
 import argparse, json, math, os, re, struct, sys, time
@@ -223,17 +223,26 @@ class OrthoMap:
             raster_depth(self.z, X[t], Y[t], Z[t], 'max')
         self.texel = 1.0 / self.scale
 
-    def sample(self, p, offset, bias, maxdist=None, pcf=1):
-        """Fraction of light that is blocked at points p (N,3). 0 = lit, 1 = shadowed."""
+    def sample(self, p, offset, bias, maxdist=None, pcf=1, step=1.0, jitter=False):
+        """Fraction of light that is blocked at points p (N,3). 0 = lit, 1 = shadowed.
+        step = spacing of the filter taps in shadow-map texels (bigger = softer penumbra); jitter rotates the tap pattern per point so wide filters give smooth noise instead of bands."""
         x = ((p @ self.r) - self.min[0]) * self.scale
         y = ((p @ self.u) - self.min[1]) * self.scale
         s = p @ self.d
         acc = np.zeros(len(p), np.float32)
         cnt = 0
+        if jitter:
+            h = np.sin(x * 12.9898 + y * 78.233) * 43758.5453
+            ang = (h - np.floor(h)) * 6.2831853
+            ca, sa = np.cos(ang), np.sin(ang)
         for oy in range(-pcf, pcf + 1):
             for ox in range(-pcf, pcf + 1):
-                xi = np.clip((x + ox).astype(np.int64), 0, self.R - 1)
-                yi = np.clip((y + oy).astype(np.int64), 0, self.R - 1)
+                if jitter:
+                    fx = (ox * ca - oy * sa) * step; fy = (ox * sa + oy * ca) * step
+                else:
+                    fx = ox * step; fy = oy * step
+                xi = np.clip((x + fx).astype(np.int64), 0, self.R - 1)
+                yi = np.clip((y + fy).astype(np.int64), 0, self.R - 1)
                 diff = self.z[yi, xi] - s
                 occ = diff > bias
                 if maxdist is not None:
@@ -241,6 +250,24 @@ class OrthoMap:
                 acc += occ
                 cnt += 1
         return acc / cnt
+
+    def sample2(self, p, bias, reach, pcf=1):
+        """Same map, two answers at once: (blocked by something within `reach` metres = corner shading, blocked by anything = sky/sun visibility)."""
+        x = ((p @ self.r) - self.min[0]) * self.scale
+        y = ((p @ self.u) - self.min[1]) * self.scale
+        s = p @ self.d
+        near = np.zeros(len(p), np.float32); far = np.zeros(len(p), np.float32)
+        cnt = 0
+        for oy in range(-pcf, pcf + 1):
+            for ox in range(-pcf, pcf + 1):
+                xi = np.clip((x + ox).astype(np.int64), 0, self.R - 1)
+                yi = np.clip((y + oy).astype(np.int64), 0, self.R - 1)
+                diff = self.z[yi, xi] - s
+                occ = diff > bias
+                far += occ
+                near += occ & (diff < reach)
+                cnt += 1
+        return near / cnt, far / cnt
 
 
 class SpotMap:
@@ -294,16 +321,22 @@ class SpotMap:
         sy = (y / zz / self.t * 0.5 + 0.5) * self.R
         return sx, sy, z
 
-    def shadow(self, p, bias, pcf=1):
+    def shadow(self, p, bias, pcf=1, soft_m=0.0):
         sx, sy, z = self.project(p)
         acc = np.zeros(len(p), np.float32)
         cnt = 0
         # bias grows with distance (a texel covers more world space further away)
         b = bias * (1 + z * 0.15)
+        # soft_m = penumbra radius in metres at the surface: converted to map texels per point (a real lamp has a size, so shadows soften with distance)
+        step = np.maximum(soft_m / np.maximum(z, 0.3) / self.t * 0.5 * self.R / max(pcf, 1), 1.0) if soft_m > 0 else 1.0
+        h = np.sin(sx * 12.9898 + sy * 78.233) * 43758.5453
+        ang = (h - np.floor(h)) * 6.2831853
+        ca, sa = np.cos(ang), np.sin(ang)
         for oy in range(-pcf, pcf + 1):
             for ox in range(-pcf, pcf + 1):
-                xi = np.clip((sx + ox).astype(np.int64), 0, self.R - 1)
-                yi = np.clip((sy + oy).astype(np.int64), 0, self.R - 1)
+                fx = (ox * ca - oy * sa) * step; fy = (ox * sa + oy * ca) * step
+                xi = np.clip((sx + fx).astype(np.int64), 0, self.R - 1)
+                yi = np.clip((sy + fy).astype(np.int64), 0, self.R - 1)
                 acc += (z - b) > self.z[yi, xi]
                 cnt += 1
         return acc / cnt
@@ -360,19 +393,38 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
 
     # ---- ambient, darkened in corners (local ambient occlusion only: things within `reach` metres)
     ao_dirs = shadow_cache['ao']
+    skyvis = np.zeros(len(P))
     if args.ao > 0 and ao_dirs:
         wsum = np.zeros(len(P)); occ = np.zeros(len(P))
+        swsum = np.zeros(len(P)); svis = np.zeros(len(P))
         for om, d in ao_dirs:
             w = np.maximum(N @ d, 0)
             sel = w > 0.05
             if not sel.any():
                 continue
             pp = P[sel] + N[sel] * 0.03
-            o = om.sample(pp, offset=0, bias=0.04 + om.texel * 1.5, maxdist=args.reach, pcf=1)
+            o, f = om.sample2(pp, bias=0.04 + om.texel * 1.5, reach=args.reach, pcf=1)
             occ[sel] += w[sel] * o
             wsum[sel] += w[sel]
+            if d[1] > 0.12:                                   # only the upper hemisphere is "sky"
+                svis[sel] += w[sel] * (1 - f)
+                swsum[sel] += w[sel]
         ao = np.where(wsum > 0, occ / np.maximum(wsum, 1e-9), 0)
-        amb_f = 1.0 - args.ao * np.clip(ao, 0, 1)
+        sv = np.where(swsum > 0, svis / np.maximum(swsum, 1e-9), 0)
+        # smooth AO + sky visibility over the atlas: single-sample directions leave per-texel streaks on big walls (3 passes now, was 2)
+        A = np.zeros((H, W)); S2 = np.zeros((H, W)); M = np.zeros((H, W))
+        A.reshape(-1)[idx] = ao; S2.reshape(-1)[idx] = sv; M.reshape(-1)[idx] = 1
+        for _ in range(3):
+            SA = np.zeros_like(A); SS = np.zeros_like(A); C = np.zeros_like(A)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    mm = np.roll(np.roll(M, dy, 0), dx, 1)
+                    SA += np.roll(np.roll(A, dy, 0), dx, 1) * mm; SS += np.roll(np.roll(S2, dy, 0), dx, 1) * mm; C += mm
+            A = np.where(M > 0, SA / np.maximum(C, 1e-9), 0); S2 = np.where(M > 0, SS / np.maximum(C, 1e-9), 0)
+        ao = A.reshape(-1)[idx]; skyvis = S2.reshape(-1)[idx]
+        ext = (P[:, 2] > 5.0) | (P[:, 0] < -66.5) | (P[:, 0] > 24.5)   # outside the building: steps and portico must not get dirty corner shading
+        ao_k = np.where(ext, args.ao_ext, 1.0)
+        amb_f = 1.0 - args.ao * ao_k * np.clip(ao, 0, 1)
     else:
         amb_f = np.ones(len(P))
     # ---- ambient zones: darken (or brighten) the bounced light inside a box, e.g. the lit hallway behind the hologram, so that its lamps read.
@@ -386,8 +438,16 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
             if soft[axx] > 0:
                 w *= smoothstep(0.0, soft[axx], np.minimum(P[:, axx] - lo[axx], hi[axx] - P[:, axx]))
         zone *= np.where(inside, 1 + (zc['scale'] - 1) * w, 1.0)
-    E += amb[None, :] * (amb_f * zone)[:, None]
+    # soft vertical gradient + slightly darker ceilings: flat ambient everywhere is what makes rooms look flat
+    hgt = np.clip((P[:, 1] - 1.2) / 6.0, 0, 1)
+    grad = (0.80 + 0.20 * (1 - hgt)) * (1 - 0.22 * np.clip(-N[:, 1], 0, 1))
+    E += amb[None, :] * (amb_f * zone * grad)[:, None]
     log(f'   ambient zones: {int((zone < 0.999).sum()):,} texels darkened, min factor {zone.min():.2f}')
+    # ---- sky dome light: blue-ish fill from everything that can see the sky. This is what keeps the shaded side of the steps, columns and ground soft and bluish instead of near-black.
+    sk = cfg.get('sky')
+    if sk:
+        up = 0.55 + 0.45 * np.clip(N[:, 1], -1, 1)               # up-facing surfaces catch more sky than walls
+        E += parse_color(sk['color'])[None, :] * sk['intensity'] * (skyvis ** 0.8 * up * zone)[:, None]
 
     # ---- directional lights
     for dl in cfg['directional']:
@@ -398,7 +458,9 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
         if dl.get('shadow', False) and shadow_cache.get('sun') is not None and sel.any():
             om = shadow_cache['sun'][dl['name']]
             pp = P[sel] + N[sel] * (0.04 + om.texel * 1.5)
-            blocked = om.sample(pp, 0, 0.03 + om.texel * 1.5, None, pcf=1)
+            soft = cfg.get('sun_soft_m', 0.25)                    # penumbra radius in metres (real sun shadows are soft at the edges)
+            stp = max(1.0, soft / max(om.texel, 1e-6) / 2.0)
+            blocked = om.sample(pp, 0, 0.03 + om.texel * 1.5 + 0.02, None, pcf=2, step=stp, jitter=True)
             val[sel] = ndl[sel] * (1 - blocked)
         else:
             val[sel] = ndl[sel]
@@ -420,7 +482,9 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
         L = v / np.maximum(dist[:, None], 1e-9)
         ndl = np.einsum('ij,ij->i', N, L)
         ang = np.einsum('ij,j->i', -L, axis)
-        att = dist_atten(dist, dst, dec) * smoothstep(cone, pen, ang) * np.maximum(ndl, 0)
+        cone_f = smoothstep(cone, pen, ang)
+        cone_f = cone_f * cone_f * (3 - 2 * cone_f) if s.get('smooth', True) else cone_f   # double smoothstep: no visible edge, a soft glow like a real wall wash
+        att = dist_atten(dist, dst, dec) * cone_f * np.maximum(ndl, 0)
         if not str(s.get('name', '')).startswith(('hall_', 'hologram_', 'platform_')):
             att = att * zone          # gallery lamps spilling in through the doorway are tamed inside the ambient zones (hallway lamps are named hall_*)
         sel = att > 1e-4
@@ -429,7 +493,7 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
         if args.shadows and shadow_cache['spots'][k] is not None:
             m = shadow_cache['spots'][k]
             pp = P[sel] + N[sel] * 0.04
-            blocked = m.shadow(pp, bias=0.05, pcf=1)
+            blocked = m.shadow(pp, bias=0.05, pcf=2, soft_m=s.get('soft_m', 0.12))
             att[sel] *= (1 - blocked)
         E[sel] += col[None, :] * att[sel][:, None]
 
@@ -446,6 +510,10 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
         att = dist_atten(dist, ov.get('distance', pl['distance']), ov.get('decay', pl['decay'])) * ndl
         E += pc[None, :] * att[:, None]
 
+    # ---- soft contact shadows on everything (walls/floor/ceiling creases, column bases, pedestals), like the AO of a game engine: a wide, smooth falloff, not a hard line.
+    # The AO used to darken only the ambient term, which is a small part of the light in a spot-lit gallery, so corners barely changed. Now it multiplies the total.
+    if args.ao > 0 and ao_dirs and args.ao_all > 0:
+        E *= (1.0 - args.ao_all * ao_k * np.clip(ao, 0, 1))[:, None]
     # ---- encode: lightmap value = irradiance / lightmap_scale, sRGB (that is how the page decodes it)
     out = np.zeros((H * W, 3), np.float32)
     out[idx] = E / cfg['lightmap_scale']
@@ -457,17 +525,36 @@ def bake_group(name, W, H, tris, cfg, occluders, scene_pts, args, shadow_cache):
     return enc
 
 
+import pickle, hashlib
+
+
+def cached(key, build):
+    """Shadow maps depend only on the geometry + light positions, so they are kept in a temp folder: a re-bake after a colour/intensity change skips straight to the lighting maths."""
+    d = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'gallery_bake_cache'); os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, hashlib.md5(key.encode()).hexdigest() + '.pkl')
+    if os.path.exists(f):
+        try:
+            return pickle.load(open(f, 'rb'))
+        except Exception:
+            pass
+    v = build()
+    pickle.dump(v, open(f, 'wb'), protocol=4)
+    return v
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--glb', default=os.path.join(ROOT, 'assets', 'museum.glb'))
     ap.add_argument('--lights', default=os.path.join(HERE, 'lights.json'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'lightmaps'))
     ap.add_argument('--fast', action='store_true')
-    ap.add_argument('--ao', type=float, default=0.4)
-    ap.add_argument('--reach', type=float, default=1.8, help='metres: how far away something can be and still darken a corner')
+    ap.add_argument('--ao', type=float, default=0.55)
+    ap.add_argument('--ao-all', dest='ao_all', type=float, default=0.8, help='how much of the corner darkening also applies to the direct light (spots, sun, points); 0 = ambient only (the old look)')
+    ap.add_argument('--ao-ext', dest='ao_ext', type=float, default=0.25, help='corner darkening strength outside the building (z > 5 m: portico, steps, plaza), 1 = same as inside')
+    ap.add_argument('--reach', type=float, default=2.2, help='metres: how far away something can be and still darken a corner')
     ap.add_argument('--no-shadows', dest='shadows', action='store_false')
-    ap.add_argument('--museum-size', default='2048x1200')
-    ap.add_argument('--ground-size', default='1024x1024')
+    ap.add_argument('--museum-size', default='3072x1800')
+    ap.add_argument('--ground-size', default='2048x2048')
     ap.add_argument('--quality', type=int, default=92)
     ap.add_argument('--png', action='store_true', help='also write PNG copies (for looking at them)')
     args = ap.parse_args()
@@ -479,6 +566,7 @@ def main():
 
     # ---- sort the triangles: who gets baked, who casts shadows
     ignore = set(cfg.get('ignore_meshes', []))
+    force = tuple(cfg.get('force_shadow_meshes', []))   # solid surfaces that must block sun/AO even if tagged _nocast (that tag is about real-time cost)
     groups = {'museum': dict(uv=[], pos=[], nor=[]), 'ground': dict(uv=[], pos=[], nor=[])}
     occ = []
     for m in meshes:
@@ -487,7 +575,8 @@ def main():
         P = m['pos']
         tri_pos = P[m['idx']]
         size = P.max(0) - P.min(0)
-        casts = ('_nocast' not in m['name']) and (size.min() > 0.002 or '_cast' in m['name'])
+        forced = any(f in m['name'] for f in force)
+        casts = forced or (('_nocast' not in m['name']) and (size.min() > 0.002 or '_cast' in m['name']))
         if casts:
             occ.append(tri_pos)
         if m['uv2'] is not None and not m['material'].endswith('_metal') and not m['material'].startswith('unlit'):
@@ -510,35 +599,42 @@ def main():
 
     # ---- shadow maps
     cache = {'spots': [], 'ao': [], 'sun': None}
-    res_sun = 2048 if args.fast else 4096
-    res_ao = 1024 if args.fast else 2048
-    res_spot = 512 if args.fast else 1024
+    res_sun = 2048 if args.fast else 3072
+    res_ao = 1024 if args.fast else 1536
+    res_spot = 512 if args.fast else 1536
     occ_c = np.clip(occ, [-120, -5, -60], [80, 40, 100])   # the 480 m ground plane is not a shadow caster anyway
 
     t = time.time()
     # occluders that are enormous (ground-size) are skipped for sun/ao maps: they only matter locally
     log('\nShadow maps...')
     cache['sun'] = {}
+    GK = str(os.path.getmtime(args.glb)) + str(os.path.getsize(args.glb))
     for dl in cfg['directional']:
         if dl.get('shadow', False):
-            cache['sun'][dl['name']] = OrthoMap(dl['position'], occ_c, corners, res_sun)
+            cache['sun'][dl['name']] = cached('sun' + GK + str(dl['position']) + str(res_sun), lambda: OrthoMap(dl['position'], occ_c, corners, res_sun))
     log(f'   sun: {time.time() - t:.1f}s')
 
     t = time.time()
-    n_ao = 0 if args.ao <= 0 else (12 if args.fast else 24)
+    n_ao = 0 if args.ao <= 0 else (12 if args.fast else 20)
     ga = math.pi * (3 - math.sqrt(5))
-    for i in range(n_ao):
-        y = 1 - 2 * (i + 0.5) / n_ao
-        r = math.sqrt(max(0, 1 - y * y)); th = ga * i
-        d = np.array([math.cos(th) * r, y, math.sin(th) * r])
-        cache['ao'].append((OrthoMap(d, occ_c, corners, res_ao), d))
+
+    def build_ao():
+        out = []
+        for i in range(n_ao):
+            y = 1 - 2 * (i + 0.5) / n_ao
+            r = math.sqrt(max(0, 1 - y * y)); th = ga * i
+            d = np.array([math.cos(th) * r, y, math.sin(th) * r])
+            out.append((OrthoMap(d, occ_c, corners, res_ao), d))
+        return out
+    cache['ao'] = cached('ao' + GK + str(n_ao) + str(res_ao), build_ao) if n_ao else []
     log(f'   corner shading ({n_ao} directions): {time.time() - t:.1f}s')
 
     t = time.time()
     sp = cfg['spots']
     for s in sp['list']:
         half = math.radians(s.get('angle_deg', sp['angle_deg'])) * 1.05
-        cache['spots'].append(SpotMap(s['pos'], s['target'], half, occ, res_spot, s.get('distance', sp['distance'])) if args.shadows else None)
+        mk = lambda s=s, half=half: SpotMap(s['pos'], s['target'], half, occ, res_spot, s.get('distance', sp['distance']))
+        cache['spots'].append(cached('spot' + GK + str(s['pos']) + str(s['target']) + str(half) + str(s.get('distance', sp['distance'])) + str(res_spot), mk) if (args.shadows and not s.get('noshadow')) else None)
     log(f'   {len(sp["list"])} spot lights: {time.time() - t:.1f}s')
 
     # ---- bake

@@ -1,17 +1,17 @@
 {
- "_readme": "Spots may override color, intensity, distance, angle_deg, penumbra, decay (see hologram_key, hologram_fill, bio_plaque_cool: baked only, they are NOT live lights in index.html). ambient_boost = how much bounced light the rooms get on top of the lamps (raise it for brighter rooms, lower for moodier). The lights the baker uses. They are copied from the LIGHTING section of index.html. If you change a light in index.html, change it here too, then double-click Bake_Lights.command. Hologram bay: platform_key, hologram_key, hologram_glow, bio_plaque_cool are baked only. ambient_zones darkens the bounced light inside the hallway so its lamps read (min/max box, scale, soft = fade metres per axis).",
+ "_readme": "Spots may override color, intensity, distance, angle_deg, penumbra, decay (see hologram_key, hologram_fill, bio_plaque_cool: baked only, they are NOT live lights in index.html). ambient_boost = how much bounced light the rooms get on top of the lamps (raise it for brighter rooms, lower for moodier). The lights the baker uses. They are copied from the LIGHTING section of index.html. If you change a light in index.html, change it here too, then double-click Bake_Lights.command. Hologram bay: platform_key, hologram_key, hologram_glow, bio_plaque_cool are baked only. ambient_zones darkens the bounced light inside the hallway so its lamps read (min/max box, scale, soft = fade metres per axis). force_shadow_meshes = solid surfaces that block baked sun/AO even if their mesh is tagged _nocast. Lighting pass Dec 2026: sky = blue dome fill for everything that sees the sky (keeps shadows soft, not black); sun_soft_m = sun penumbra radius in metres; per-spot soft_m = lamp-size penumbra, noshadow = skip the shadow map (floor pools), wash_* = baked-only wall washers (scalloped soft gradient on the wall, like a real gallery), pool_* = baked-only soft floor pools. All spot cones use a double smoothstep so there is no visible edge.",
  "floor_y": 1.2,
  "lightmap_scale": 3.9,
- "ambient_boost": 0.68,
+ "ambient_boost": 1.25,
  "ambient": {
-  "color": "0xeef2f6",
-  "intensity": 0.40
+  "color": "0xffe0bc",
+  "intensity": 0.4
  },
  "directional": [
   {
    "name": "sun",
-   "color": "0xffe8c0",
-   "intensity": 1.2,
+   "color": "0xffb866",
+   "intensity": 2.2,
    "position": [
     -20,
     35,
@@ -22,7 +22,7 @@
   {
    "name": "fill",
    "color": "0xc0d0ff",
-   "intensity": 0.3,
+   "intensity": 0.22,
    "position": [
     20,
     -10,
@@ -32,12 +32,12 @@
   }
  ],
  "spots": {
-  "color": "0xffe0a0",
-  "intensity": 1.5,
-  "distance": 14,
-  "angle_deg": 30,
-  "penumbra": 0.45,
-  "decay": 1.6,
+  "color": "0xffd7a3",
+  "intensity": 1.9,
+  "distance": 16,
+  "angle_deg": 34,
+  "penumbra": 1.0,
+  "decay": 1.5,
   "list": [
    {
     "pos": [
@@ -112,29 +112,29 @@
      -6.8
     ],
     "color": "0xfff6e8",
-    "intensity": 2.2,
+    "intensity": 1.3,
     "distance": 14,
-    "angle_deg": 28,
-    "penumbra": 0.65,
+    "angle_deg": 14,
+    "penumbra": 0.85,
     "decay": 1.4
    },
    {
     "name": "plaque_key",
     "pos": [
-     2.65,
+     2.25,
      6.6,
      -3.4
     ],
     "target": [
-     2.65,
+     2.25,
      2.72,
      -6.0
     ],
     "color": "0xfff4e0",
-    "intensity": 1.4,
+    "intensity": 1.2,
     "distance": 10,
-    "angle_deg": 22,
-    "penumbra": 0.7,
+    "angle_deg": 18,
+    "penumbra": 0.9,
     "decay": 1.4
    },
    {
@@ -150,9 +150,9 @@
      -6.5
     ],
     "color": "0xf4f7fa",
-    "intensity": 1.4,
+    "intensity": 0.35,
     "distance": 14,
-    "angle_deg": 38,
+    "angle_deg": 24,
     "penumbra": 0.75,
     "decay": 1.4
    },
@@ -169,9 +169,9 @@
      -6.5
     ],
     "color": "0xf4f7fa",
-    "intensity": 1.4,
+    "intensity": 0.35,
     "distance": 14,
-    "angle_deg": 38,
+    "angle_deg": 24,
     "penumbra": 0.75,
     "decay": 1.4
    },
@@ -188,17 +188,252 @@
      -16.59
     ],
     "color": "0xffe0b0",
-    "intensity": 1.4,
+    "intensity": 0.42,
     "distance": 7,
     "angle_deg": 18,
-    "penumbra": 0.65,
+    "penumbra": 0.9,
     "decay": 1.5
+   },
+   {
+    "name": "section_stand_0",
+    "pos": [
+     -52.055,
+     5.6,
+     -2.4
+    ],
+    "target": [
+     -52.055,
+     2.2,
+     -4.9
+    ],
+    "color": "0xffd9a0",
+    "intensity": 1.0,
+    "distance": 9,
+    "angle_deg": 22,
+    "penumbra": 0.85,
+    "decay": 1.5
+   },
+   {
+    "name": "section_stand_1",
+    "pos": [
+     -36.055,
+     5.6,
+     -2.4
+    ],
+    "target": [
+     -36.055,
+     2.2,
+     -4.9
+    ],
+    "color": "0xffd9a0",
+    "intensity": 1.0,
+    "distance": 9,
+    "angle_deg": 22,
+    "penumbra": 0.85,
+    "decay": 1.5
+   },
+   {
+    "name": "section_stand_2",
+    "pos": [
+     -20.055,
+     5.6,
+     -2.4
+    ],
+    "target": [
+     -20.055,
+     2.2,
+     -4.9
+    ],
+    "color": "0xffd9a0",
+    "intensity": 1.0,
+    "distance": 9,
+    "angle_deg": 22,
+    "penumbra": 0.85,
+    "decay": 1.5
+   },
+   {
+    "name": "red_scenic_0",
+    "pos": [
+     -46,
+     5.6,
+     -12.6
+    ],
+    "target": [
+     -46,
+     2.4,
+     -16.5
+    ],
+    "color": "0xffb070",
+    "intensity": 0.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 0.9,
+    "decay": 1.6
+   },
+   {
+    "name": "red_scenic_1",
+    "pos": [
+     -32,
+     5.6,
+     -12.6
+    ],
+    "target": [
+     -32,
+     2.4,
+     -16.5
+    ],
+    "color": "0xffb070",
+    "intensity": 0.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 0.9,
+    "decay": 1.6
+   },
+   {
+    "name": "red_scenic_2",
+    "pos": [
+     -18,
+     5.6,
+     -12.6
+    ],
+    "target": [
+     -18,
+     2.4,
+     -16.5
+    ],
+    "color": "0xffb070",
+    "intensity": 0.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 0.9,
+    "decay": 1.6
+   },
+   {
+    "name": "pool_0",
+    "pos": [
+     -57.7,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     -57.7,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
+   },
+   {
+    "name": "pool_1",
+    "pos": [
+     -41.7,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     -41.7,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
+   },
+   {
+    "name": "pool_2",
+    "pos": [
+     -25.7,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     -25.7,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
+   },
+   {
+    "name": "pool_3",
+    "pos": [
+     -9.7,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     -9.7,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
+   },
+   {
+    "name": "pool_4",
+    "pos": [
+     12.0,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     12.0,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
+   },
+   {
+    "name": "pool_5",
+    "pos": [
+     20.4,
+     6.9,
+     -2.2
+    ],
+    "target": [
+     20.4,
+     1.2,
+     -3.8
+    ],
+    "color": "0xffd9a8",
+    "intensity": 1.5,
+    "distance": 9,
+    "angle_deg": 30,
+    "penumbra": 1.0,
+    "decay": 1.5,
+    "noshadow": true
    }
-  ]
+  ],
+  "soft_m": 0.14
  },
  "points": {
   "color": "0xffe0a0",
-  "intensity": 0.35,
+  "intensity": 0.5,
   "distance": 24,
   "decay": 2,
   "list": [
@@ -224,9 +459,53 @@
      -6.5
     ],
     "color": "0xf4f7fa",
-    "intensity": 0.12,
+    "intensity": 0.06,
     "distance": 14,
     "decay": 1.5
+   },
+   {
+    "pos": [
+     -52,
+     5.2,
+     -14.3
+    ],
+    "color": "0xffd0a0",
+    "intensity": 0.03,
+    "distance": 12,
+    "decay": 2
+   },
+   {
+    "pos": [
+     -38,
+     5.2,
+     -14.3
+    ],
+    "color": "0xffd0a0",
+    "intensity": 0.03,
+    "distance": 12,
+    "decay": 2
+   },
+   {
+    "pos": [
+     -24,
+     5.2,
+     -14.3
+    ],
+    "color": "0xffd0a0",
+    "intensity": 0.03,
+    "distance": 12,
+    "decay": 2
+   },
+   {
+    "pos": [
+     -10,
+     5.2,
+     -14.3
+    ],
+    "color": "0xffd0a0",
+    "intensity": 0.03,
+    "distance": 12,
+    "decay": 2
    }
   ]
  },
@@ -245,12 +524,39 @@
     7.2,
     -10.59
    ],
-   "scale": 0.08,
+   "scale": 0.05,
    "soft": [
     0.3,
     0,
     0.2
    ]
+  },
+  {
+   "min": [
+    -57.85,
+    1.2,
+    -16.59
+   ],
+   "max": [
+    4.2,
+    6.4,
+    -10.59
+   ],
+   "scale": 0.065,
+   "soft": [
+    0.5,
+    0.3,
+    0.5
+   ]
   }
- ]
+ ],
+ "force_shadow_meshes": [
+  "ceil_tex_bay",
+  "red_room_long"
+ ],
+ "sky": {
+  "color": "0xbcd4ff",
+  "intensity": 0.38
+ },
+ "sun_soft_m": 0.09
 }

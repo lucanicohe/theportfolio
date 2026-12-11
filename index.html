@@ -172,8 +172,14 @@
 .nav-arr{position:fixed;pointer-events:auto;display:none;width:var(--nb,168px);height:var(--nb,168px);padding:0;border:none;background:transparent;cursor:pointer;outline:none;transition:transform .18s ease}
 .nav-arr svg{position:absolute;inset:0;width:var(--nb,168px);height:var(--nb,168px);overflow:visible;pointer-events:none}
 .nav-arr .sh path{fill:rgba(10,16,34,.34);filter:blur(8px);transform:translateY(7px)}
-.nav-arr .g{position:absolute;inset:0;background:linear-gradient(170deg,rgba(222,235,252,.62),rgba(210,226,248,.24) 60%,rgba(222,235,252,.36));-webkit-backdrop-filter:blur(14px) saturate(1.6) brightness(1.12);backdrop-filter:blur(14px) saturate(1.6) brightness(1.12);transition:background .18s ease}
-.nav-arr:hover .g{background:linear-gradient(170deg,rgba(232,242,255,.78),rgba(218,232,252,.34) 60%,rgba(232,242,255,.48))}
+.nav-arr .g{position:absolute;inset:0;background:var(--ac,#dfe9f5);opacity:.92;transition:opacity .18s ease,filter .18s ease}
+.nav-arr:hover .g{opacity:1;filter:brightness(1.12)}
+/* one colour per job: movement = white, zoom = grey, topic arrows = their button colour */
+#nav-l,#nav-r,#nav-f,#nav-b{--ac:#ffffff}
+#nav-z{--ac:#b4b4b9}
+#nav-play{--ac:#b44cff}
+#nav-btns{--ac:#19c9d6}
+.nav-tiny{--ac:#19c9d6}
 #nav-z[data-dir=down]{animation:navBobD 1.8s ease-in-out infinite}
 #nav-z[data-dir=down]:hover{transform:translate(-50%,calc(-50% + 4px)) scale(1.06);animation:none}
 #nav-z[data-dir=up]{animation:navBobU 1.8s ease-in-out infinite}
@@ -250,8 +256,8 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script>
-const CL='assets/clips/';   // plaque clips live in assets/clips/goliath9000/, assets/clips/mika_exe/ and assets/clips/guilty_lane/
-const CLIP_FOLDERS={squid:'squid',goliath:'goliath9000',mika:'mika_exe',guilty:'guilty_lane'};   // new game: add  prefix:'folder'  here (clip file names start with the prefix), e.g. newgame:'newgame_folder'
+const CL='assets/clips/';   // clips live in assets/clips/<folder>/: goliath9000, mika_exe, guilty_lane, squid_simulator
+const CLIP_FOLDERS={squid:'squid_simulator',goliath:'goliath9000',mika:'mika_exe',guilty:'guilty_lane'};   // new game: add  prefix:'folder'  here (clip file names start with the prefix), e.g. newgame:'newgame_folder'
 const CLIP_DIR=f=>{const k=Object.keys(CLIP_FOLDERS).find(p=>f.toLowerCase().startsWith(p));return k?CLIP_FOLDERS[k]+'/':'';};
 const clipUrls=f=>[CL+CLIP_DIR(f)+f,CL+f,f];   // tried in this order if a clip is not found
 const clip=f=>clipUrls(f)[0];
@@ -264,6 +270,18 @@ const cam = new T.PerspectiveCamera(65, 1, 0.1, 260);
 cam.rotation.order = 'YXZ';
 // ---- quality settings (URL: ?pr=1.5 forces a pixel ratio, ?aa=1 / ?aa=0 forces MSAA, ?debug shows the overlay) ----
 const QS=new URLSearchParams(location.search),DPR=window.devicePixelRatio||1;
+// ---- layout.json: small position overrides (repo root), read before anything is built. Missing file/targets = the code defaults. ----
+const LAYOUT=(()=>{try{const x=new XMLHttpRequest();x.open('GET','layout.json',false);x.send();return x.status===200?JSON.parse(x.responseText):{};}catch(e){return{};}})();
+const EDIT=QS.has('edit'),EDIT_TARGETS=[];   // ?edit = the visual layout editor (Edit_Gallery.command)
+const layoutEntry=n=>(LAYOUT.targets||{})[n]||null;
+const objTransform=o=>({position:o.position.toArray(),rotation:[o.rotation.x,o.rotation.y,o.rotation.z],scale:o.scale.toArray()});
+function editTarget(name,obj,opts){   // registers something the ?edit gizmo can move; its layout.json override is applied right away
+  const t=Object.assign({name,obj},opts||{});
+  t.def=(opts&&opts.def)||(t.read?t.read():objTransform(obj));
+  EDIT_TARGETS.push(t);
+  if(!t.noLayout){const v=layoutEntry(name);if(v){if(t.apply)t.apply(v);else{if(v.position)obj.position.fromArray(v.position);if(v.rotation)obj.rotation.fromArray(v.rotation);if(v.scale)obj.scale.fromArray(v.scale);}}}
+  return t;
+}
 const PERF_T0=performance.now();
 // Weak-GPU detection must happen before WebGLRenderer creation because antialias (MSAA) cannot be changed afterwards.
 function detectWeakGPU(){
@@ -293,7 +311,8 @@ const PR_LOG=[];let lastRatio=null;
 let firstRenderAt=null,renderCount=0,museumReadyAt=null,lightmapsReadyAt=null;
 let measuredRefreshRate=null;const refreshRateSamples=[];let lastMemSample=0;const memSamples=[];
 const PRE=[];   // ONE render wrapper (below) runs every per-frame update hook in this list; no stacked ren.render wrappers
-{const _r=ren.render.bind(ren);ren.render=(a,b)=>{for(let i=0;i<PRE.length;i++)PRE[i]();_r(a,b);if(firstRenderAt===null)firstRenderAt=performance.now();renderCount++;};}
+let POST=null;   // post-processing (11-post.js): null / POST.on=false = plain render
+{const _r=ren.render.bind(ren);ren.rawRender=_r;ren.render=(a,b)=>{for(let i=0;i<PRE.length;i++)PRE[i]();if(POST&&POST.on&&a===scene&&b===cam)POST.run();else _r(a,b);if(firstRenderAt===null)firstRenderAt=performance.now();renderCount++;};}
 ren.setPixelRatio(PR);
 ren.setClearColor(0xe4eef8);
 ren.shadowMap.enabled = true;
@@ -353,6 +372,73 @@ ren.toneMapping = T.ACESFilmicToneMapping;
 ren.toneMappingExposure = 1.1;
 ren.outputEncoding = T.sRGBEncoding;
 document.body.appendChild(ren.domElement);
+// ---- POST: soft bloom on lamp glass + a slight vignette + dither (?nopost turns it off, ?post=1 forces it on a weak GPU) ----
+// The scene is drawn into a half-float target (tone mapping stays inside the materials, so the look is the same as before). Only things brighter than white (lamp lenses, sconce glass) bloom;
+// walls and floors never do, so there is no milky haze. They are blurred over 4 small mips and added back; one last pass adds the vignette + sRGB + 1/255 dither (kills banding on the soft gradients).
+// Any failure (no half-float support, incomplete target, exception) switches it off and the plain render takes over. At the lowest resolution step on a slow frame it switches itself off too.
+(function(){
+  if(QS.has('nopost')||(WEAK_GPU&&!QS.has('post')))return;
+  try{
+    const gl=ren.getContext(),gl2=ren.capabilities.isWebGL2,ex=ren.extensions;
+    if(!(gl2?(ex.has('EXT_color_buffer_float')||ex.has('EXT_color_buffer_half_float')):(ex.has('OES_texture_half_float')&&ex.has('EXT_color_buffer_half_float'))))return;
+    const base={minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBAFormat,type:T.HalfFloatType};
+    const mk=(w,h,depth,ms)=>{const o=Object.assign({depthBuffer:depth,stencilBuffer:false},base);return ms?new T.WebGLMultisampleRenderTarget(w,h,o):new T.WebGLRenderTarget(w,h,o);};
+    const complete=rt=>{ren.setRenderTarget(rt);const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;ren.setRenderTarget(null);return ok;};
+    // three r128 gives every render target without a depth texture a 16-bit depth buffer (DEPTH_COMPONENT16). With post on, that made thin things that sit 2-5 mm in front of something
+    // (plaque face vs its frame/backing, painting mats, button rows) z-fight into diagonal stripes, or let the grey frame win completely. Promote it to 24-bit: ~256x finer, same cost.
+    {const D16=gl.DEPTH_COMPONENT16,D24=gl.DEPTH_COMPONENT24,rs=gl.renderbufferStorage,rsm=gl.renderbufferStorageMultisample;
+     gl.renderbufferStorage=function(t,f,w,h){return rs.call(this,t,f===D16?D24:f,w,h);};
+     if(rsm)gl.renderbufferStorageMultisample=function(t,s,f,w,h){return rsm.call(this,t,s,f===D16?D24:f,w,h);};}
+    let rt=null;
+    if(gl2&&AA){rt=mk(64,64,true,true);rt.samples=4;if(!complete(rt)){rt.dispose();rt=null;}}   // same MSAA the plain canvas had
+    if(!rt){rt=mk(64,64,true,false);if(!complete(rt))return;}
+    const mips=[0,1,2,3].map(()=>mk(8,8,false,false));
+    const V=new T.Vector2(),pass=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1);
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,2,0,0,2]),2));
+    const quad=new T.Mesh(g,null);quad.frustumCulled=false;pass.add(quad);
+    const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+    const sm=(fs,u,defs,blend)=>new T.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,defines:defs||{},depthTest:false,depthWrite:false,toneMapped:false,blending:blend||T.NoBlending});
+    const DOWN=sm('uniform sampler2D tIn;uniform vec2 uT;uniform float uThr;uniform float uKnee;varying vec2 vUv;'+
+      'vec3 pre(vec3 c){float b=max(c.r,max(c.g,c.b));float s=clamp(b-uThr+uKnee,0.0,2.0*uKnee);s=s*s/(4.0*uKnee+1e-4);return c*(max(s,b-uThr)/max(b,1e-4));}'+
+      'void main(){vec3 a=texture2D(tIn,vUv+uT*vec2(-1.,-1.)).rgb,b=texture2D(tIn,vUv+uT*vec2(1.,-1.)).rgb,c=texture2D(tIn,vUv+uT*vec2(-1.,1.)).rgb,d=texture2D(tIn,vUv+uT*vec2(1.,1.)).rgb;'+
+      '\n#ifdef BRIGHT\n a=pre(a);b=pre(b);c=pre(c);d=pre(d);\n#endif\n gl_FragColor=vec4((a+b+c+d)*0.25,1.0);}',
+      {tIn:{value:null},uT:{value:new T.Vector2()},uThr:{value:1.0},uKnee:{value:.12}},{BRIGHT:1});
+    const DOWN2=DOWN.clone();delete DOWN2.defines.BRIGHT;DOWN2.defines={};
+    const UP=sm('uniform sampler2D tIn;uniform vec2 uT;uniform float uW;varying vec2 vUv;'+
+      'void main(){vec3 s=texture2D(tIn,vUv+uT*vec2(-1.,-1.)).rgb+2.*texture2D(tIn,vUv+uT*vec2(0.,-1.)).rgb+texture2D(tIn,vUv+uT*vec2(1.,-1.)).rgb+2.*texture2D(tIn,vUv+uT*vec2(-1.,0.)).rgb+4.*texture2D(tIn,vUv).rgb+2.*texture2D(tIn,vUv+uT*vec2(1.,0.)).rgb+texture2D(tIn,vUv+uT*vec2(-1.,1.)).rgb+2.*texture2D(tIn,vUv+uT*vec2(0.,1.)).rgb+texture2D(tIn,vUv+uT*vec2(1.,1.)).rgb;gl_FragColor=vec4(s*(uW/16.0),1.0);}',
+      {tIn:{value:null},uT:{value:new T.Vector2()},uW:{value:1}},{},T.AdditiveBlending);
+    const FIN=sm('uniform sampler2D tScene;uniform sampler2D tBloom;uniform float uBloom;uniform float uVig;uniform float uAsp;varying vec2 vUv;'+
+      'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+
+      'void main(){vec3 c=texture2D(tScene,vUv).rgb+texture2D(tBloom,vUv).rgb*uBloom;'+
+      'vec2 q=(vUv-.5)*vec2(uAsp,1.0);float d=length(q)/length(vec2(uAsp,1.0)*.5);c*=1.0-uVig*smoothstep(.42,1.08,d);'+
+      'gl_FragColor=vec4(c,1.0);\n#include <encodings_fragment>\n gl_FragColor.rgb+=(hash(gl_FragCoord.xy)-.5)/255.0;}',
+      {tScene:{value:null},tBloom:{value:null},uBloom:{value:.9},uVig:{value:.26},uAsp:{value:1}});
+    let W=0,H=0;
+    const draw=(mat,target)=>{quad.material=mat;ren.setRenderTarget(target);ren.rawRender(pass,oc);};
+    const sizeTo=(w,h)=>{W=w;H=h;rt.setSize(w,h);mips.forEach((m,i)=>m.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));};
+    const off=why=>{if(POST){POST.on=false;}ren.info.autoReset=true;ren.setRenderTarget(null);ren.autoClear=true;if(why)console.warn('post-processing off:',why);};
+    POST={on:true,rt,
+      run(){
+        try{
+          if(PR<=PR_MIN+1e-3&&pA>ADAPT_MS*1.15&&!QS.has('post')){off('slow at the lowest resolution');ren.rawRender(scene,cam);return;}   // nothing left to give: plain render
+          ren.getDrawingBufferSize(V);const w=V.x|0,h=V.y|0;if(w!==W||h!==H)sizeTo(w,h);
+          ren.info.reset();ren.info.autoReset=false;
+          ren.setRenderTarget(rt);ren.rawRender(scene,cam);                       // the scene (tone mapped, linear)
+          const ac=ren.autoClear;
+          DOWN.uniforms.tIn.value=rt.texture;DOWN.uniforms.uT.value.set(1/W,1/H);draw(DOWN,mips[0]);   // bright pass + half size
+          for(let i=1;i<4;i++){DOWN2.uniforms.tIn.value=mips[i-1].texture;DOWN2.uniforms.uT.value.set(1/mips[i-1].width,1/mips[i-1].height);draw(DOWN2,mips[i]);}
+          ren.autoClear=false;                                                    // upsample: add each smaller mip into the bigger one
+          for(let i=3;i>0;i--){UP.uniforms.tIn.value=mips[i].texture;UP.uniforms.uT.value.set(1/mips[i].width,1/mips[i].height);UP.uniforms.uW.value=i===3?.9:1.0;draw(UP,mips[i-1]);}
+          ren.autoClear=ac;
+          FIN.uniforms.tScene.value=rt.texture;FIN.uniforms.tBloom.value=mips[0].texture;FIN.uniforms.uAsp.value=W/H;
+          draw(FIN,null);
+        }catch(e){off(e&&e.message);try{ren.rawRender(scene,cam);}catch(e2){}}
+      }};
+    // materials are compiled for the target they will be drawn into, so compile into the post target too (no hitch when the interior first appears)
+    const _c=ren.compile.bind(ren);ren.compile=(s,c)=>{if(POST&&POST.on){ren.setRenderTarget(rt);try{_c(s,c);}finally{ren.setRenderTarget(null);}}else _c(s,c);};
+    window.__post=POST;
+  }catch(e){POST=null;ren.setRenderTarget(null);console.warn('post-processing unavailable:',e);}
+})();
 
 // ---- crisp canvas texture helper ----
 const rnd = (a,b)=>a+Math.random()*(b-a);
@@ -397,10 +483,10 @@ const plane = (w,h,x,y,z,rx,ry,m)=>{
 
 // ---- LIGHTING ----
 // Warm ambient
-const amb = new T.AmbientLight(0xfff0e0, 0.45); add(amb);
+const amb = new T.AmbientLight(0xffe0bc, 0.44); add(amb);
 
 // Warm sun — angled, creates shadows
-const sun = new T.DirectionalLight(0xffe8c0, 1.2);
+const sun = new T.DirectionalLight(0xffb866, 2.2);
 sun.position.set(-20, 35, 20);
 sun.castShadow = true;
 sun.shadow.mapSize.width = 2048; sun.shadow.mapSize.height = 2048;
@@ -415,26 +501,28 @@ const fill = new T.DirectionalLight(0xc0d0ff, 0.3);
 fill.position.set(20,-10,-10); add(fill);
 
 // Gallery ceiling spotlights — warm, pointing directly at each exhibit plaque
-const spotTargets = [[-9.7,F+2.75,-5.94],[12.0,F+2.6,-5.94],[-25.7,F+2.75,-5.94],[-41.7,F+2.75,-5.94],[-57.7,F+2.75,-5.94],[2.65,F+1.50,-5.85]];
+const spotTargets = [[-9.7,F+2.75,-5.94],[12.0,F+2.6,-5.94],[-25.7,F+2.75,-5.94],[-41.7,F+2.75,-5.94],[-57.7,F+2.75,-5.94],[2.25,F+1.50,-5.85]];   // the plaque spots stay on the plaques
 const spotPositions = spotTargets.map(t=>[t[0],F+5.5,t[2]+2.7]);
+const LAMP_GLOBES=[];   // ?edit hides them: the editor shows editable light markers instead
 spotPositions.forEach((pos,i)=>{
-  const sp = new T.SpotLight(0xffe4b8, 1.4, 14, PI/7, 0.5, 1.5);
+  const sp = new T.SpotLight(0xffd7a3, 2.2, 14, PI/5.3, 1.0, 1.5);   // wide cone + penumbra 1.0 = no visible edge on the frames (matches the baked spots in tools/lights.json)
   sp.position.set(...pos);
   const tObj = new T.Object3D(); tObj.position.set(...spotTargets[i]); scene.add(tObj);
   sp.target = tObj;
   if(i<2){sp.castShadow = true;sp.shadow.mapSize.width = 512; sp.shadow.mapSize.height = 512;}
   add(sp);
-  // Visible lamp globe
-  const globe = new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0xfff5d0,emissive:0xfff0a0,emissiveIntensity:2,roughness:.2}));
-  globe.position.set(...pos); add(globe);
+  // Visible fixture: small black track-light can aimed at its target, warm lens (not a glowing ball)
+  const can=new T.Group();can.position.set(...pos);
+  const body=new T.Mesh(new T.CylinderGeometry(.085,.1,.26,14),new T.MeshStandardMaterial({color:0x1a1a1c,roughness:.45,metalness:.6}));
+  const lens=new T.Mesh(new T.CircleGeometry(.07,14),new T.MeshBasicMaterial({color:new T.Color(0xfff0d0).multiplyScalar(7),toneMapped:false}));
+  body.position.y=-.02;lens.rotation.x=PI/2;lens.position.y=-.151;   // lens faces down the can's axis
+  can.add(body,lens);
+  can.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),new T.Vector3(...spotTargets[i]).sub(new T.Vector3(...pos)).normalize());   // the can points at the plaque
+  const stem=new T.Mesh(new T.CylinderGeometry(.02,.02,.5,6),new T.MeshStandardMaterial({color:0x1a1a1c,roughness:.5,metalness:.5}));stem.position.set(pos[0],pos[1]+.38,pos[2]);add(stem);LAMP_GLOBES.push(stem);
+  add(can);LAMP_GLOBES.push(can);
 });
 // Painting accent lights removed for static frames: additive light-pool decals cost no extra live lights.
-// ---- gallery mood: additive light-pool decals (no extra live lights). Wall darkening is inside the baked wall shader (bayShade). ?pools still accepted. ----
-{
- const ft=ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,214,150,.22)');r.addColorStop(.6,'rgba(255,200,120,.08)');r.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
- ft.encoding=T.sRGBEncoding;ft.wrapS=ft.wrapT=T.ClampToEdgeWrapping;
- const fm=new T.MeshBasicMaterial({map:ft,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- [-60.4,-52.4,-44.4,-36.4,-28.4,-12.4,12.4,20.4].forEach(x=>{const q=new T.Mesh(new T.PlaneGeometry(6.4,5),fm);q.rotation.x=-PI/2;q.position.set(x,F+.02,-3.3);q.renderOrder=1;add(q);});}
+// Light pools on the floor and the wall washes are baked (pool_* / wash_* in tools/lights.json); the old additive decals looked flat and were removed.
 
 // ---- SKY ----
 const sky=new T.Mesh(new T.SphereGeometry(195,16,10),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,depthWrite:false}));
@@ -451,12 +539,20 @@ sky.renderOrder=-1;add(sky);
   new T.GLTFLoader().load('assets/museum.glb',gltf=>{
     try{
       const root=gltf.scene,aniso=ANISO(),V=new T.Vector3();
-      const gone=[];root.traverse(o=>{if(/^REF_/.test(o.name))gone.push(o);});gone.forEach(o=>o.parent&&o.parent.remove(o));
+      const gone=[];root.traverse(o=>{if(/^REF_/.test(o.name)||(o.isMesh&&o.material&&o.material.name==='color_c8a870'))gone.push(o);});gone.forEach(o=>o.parent&&o.parent.remove(o));   // color_c8a870 = the thin gold chair rail on top of the wainscot: removed
+      // simple painted walls like a modern gallery (?nopaint = the old textured walls): one flat warm grey for every wall material (the lower 'wain_tex' panelling is the same wall, just repainted), a flat off-white ceiling.
+      // The lightmap still provides all the shading, so the walls stay smooth and the corner shadows do the work. Colours are sRGB.
+      const PAINT=QS.has('nopaint')?{}:{plaster_tex:'#a9a9ab',plaster_tex_2:'#a9a9ab',wain_tex:'#a9a9ab',hall_wall_side_tex:'#a9a9ab',room_wall_back_tex:'#a9a9ab',ceil_tex:'#fbf9f6'},
+        FLOOR_TINT=QS.has('nopaint')?{}:{wood_tex:'#f9b184'};   // reference look: plain mid-grey walls, bright plain ceiling, warm orange wood floor (the tint multiplies the plank texture, it keeps the plank lines)
+      root.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{const c=PAINT[mt.name];if(c&&!mt.userData.painted){mt.userData.painted=1;mt.map=null;mt.color.set(c).convertSRGBToLinear();if(mt.name==='ceil_tex')mt.color.multiplyScalar(2.0);mt.needsUpdate=true;}const ft=FLOOR_TINT[mt.name];if(ft&&!mt.userData.tinted){mt.userData.tinted=1;mt.color.set(ft).convertSRGBToLinear();mt.needsUpdate=true;}});});   // ceiling x2: the baked ceiling is dim, this makes it read bright and plain like the reference
       root.updateMatrixWorld(true);
       const tags=o=>{let n='';for(let p=o;p;p=p.parent)n+=' '+p.name;return n;};
-      const prep=m=>{   // keep the look the in-code museum had: textures are read as plain colour values
-        ['map','emissiveMap'].forEach(k=>{const t=m[k];if(t){t.encoding=T.LinearEncoding;t.anisotropy=aniso;t.needsUpdate=true;}});
-        if(/^unlit/.test(m.name))m.toneMapped=false;
+      // the procedural surface textures (tools/make_textures.py) hold real sRGB colours and are decoded as sRGB; the hand-made ones (paintings, signs, lettering, windows) keep being read as plain colour values, exactly as before
+      const SRGB_TEX=/^(grass|pavement|lime|plaster|wood|ceil|wain|room_floor_marble|room_dado|room_wall_back|hall_wall_side|column_shaft)/;
+      const prep=m=>{
+        ['map','emissiveMap'].forEach(k=>{const t=m[k];if(t){t.encoding=(k==='map'&&SRGB_TEX.test(m.name))?T.sRGBEncoding:T.LinearEncoding;t.anisotropy=aniso;t.needsUpdate=true;}});
+        if(/^unlit/.test(m.name)){m.toneMapped=false;if(m.name==='unlit_fff1c8')m.color.multiplyScalar(2.2);}   // lamp glass is brighter than white: only the bloom pass reacts to it (11-post.js)
+        if(m.name==='room_red')m.color.multiplyScalar(.8);   // deep burgundy, dark like a real gallery room (was x1.7: too bright and flat)
       };
       const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o);});
       const out=new T.Group();out.name='Museum';
@@ -491,13 +587,23 @@ sky.renderOrder=-1;add(sky);
         // soft warm darkening toward the edges of each painting bay (same look as before), computed per pixel inside the wall material that is drawn anyway = free. ?nofx turns it off.
         const bayShade=sh=>{
           sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvec3 bayShade(vec3 p,vec3 c){\n if(p.z>-5.9||p.z<-6.6)return c;\n vec2 b;\n if(p.x>-64.4&&p.x<=-56.4)b=vec2(-64.4,-56.4);else if(p.x>-48.4&&p.x<=-40.4)b=vec2(-48.4,-40.4);else if(p.x>=-32.4&&p.x<-24.7)b=vec2(-32.4,-24.7);else if(p.x>-15.4&&p.x<-8.2)b=vec2(-15.4,-8.2);else if(p.x>=8.4&&p.x<16.4)b=vec2(8.4,16.4);else if(p.x>=16.4&&p.x<24.4)b=vec2(16.4,24.4);else return c;\n float u=((p.x-b.x)/(b.y-b.x)-.5)*2.0,v=(p.y-4.3)/3.2,r=length(vec2(u,v));\n float a=r<.92?.10*clamp((r-.31)/.61,0.,1.):.10+.20*clamp((r-.92)/.5,0.,1.);\n a*=.85;\n \n return c*vec3(1.0-a,1.0-a*.95,1.0-a*.9);\n}').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;','vec3 outgoingLight = bayShade(vWP,reflectedLight.indirectDiffuse);');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvec3 bayShade(vec3 p,vec3 c){\n if(p.z>-5.9||p.z<-6.6)return c;\n vec2 b;\n if(p.x>-64.4&&p.x<=-56.4)b=vec2(-64.4,-56.4);else if(p.x>-48.4&&p.x<=-40.4)b=vec2(-48.4,-40.4);else if(p.x>=-32.4&&p.x<-24.7)b=vec2(-32.4,-24.7);else if(p.x>-15.4&&p.x<-8.2)b=vec2(-15.4,-8.2);else if(p.x>=8.4&&p.x<16.4)b=vec2(8.4,16.4);else if(p.x>=16.4&&p.x<24.4)b=vec2(16.4,24.4);else return c;\n float u=((p.x-b.x)/(b.y-b.x)-.5)*2.0,v=(p.y-4.3)/3.2,r=length(vec2(u,v));\n float a=r<.92?.10*clamp((r-.31)/.61,0.,1.):.10+.20*clamp((r-.92)/.5,0.,1.);\n a*=.3;\n \n return c*vec3(1.0-a,1.0-a*.95,1.0-a*.9);\n}').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;','vec3 outgoingLight = bayShade(vWP,reflectedLight.indirectDiffuse);');
         };
+        // ---- a very gentle extra gradient on walls toward the floor and the ceiling (~13%), computed per pixel from the world position so it stays perfectly smooth over the coarse shared lightmap.
+        // The real corner shadows (all creases, columns, pedestals) are baked into the lightmap (tools/bake_lights.py, --ao-all). Only vertical surfaces are touched, and nothing below the floor / above the ceiling. ?nofx turns it off.
+        const EDGE_FX=!QS.has('nofx'),FLOOR_Y=1.22,CEIL_Y=7.18;
+        const edgeShade=sh=>{
+          sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEP=(modelMatrix*vec4(transformed,1.0)).xyz;vEN=normalize(mat3(modelMatrix)*normal);');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEN;\nvec3 edgeAO(vec3 p,vec3 n,vec3 c){\n float wall=1.0-smoothstep(.35,.7,abs(n.y));\n float dF=p.y-'+FLOOR_Y.toFixed(2)+',dC='+CEIL_Y.toFixed(2)+'-p.y;\n float fl=exp(-dF/.6)*.32*smoothstep(-.08,.0,dF);\n float ce=(exp(-dC/.8)*.40+exp(-dC/.25)*.18)*smoothstep(-.08,.0,dC);\n float ln=(1.0-smoothstep(.025,.07,dF))*smoothstep(-.08,.0,dF);\n return c*(1.0-clamp(fl+ce,0.,.6)*wall)*(1.0-.92*ln*wall);\n}').replace('vec3 outgoingLight = reflectedLight.indirectDiffuse;','vec3 outgoingLight = edgeAO(vEP,normalize(vEN),reflectedLight.indirectDiffuse);');
+        };
+        // brick shell seen through the corner slits indoors -> plain grey (only inside the building volume; the facade outside is untouched)
+        const limeInside=sh=>{edgeShade(sh);sh.fragmentShader=sh.fragmentShader.replace('vec3 edgeAO(','vec3 limeIn(vec3 p,vec3 c){\n float k=step(-66.3,p.x)*step(p.x,24.3)*step(-17.0,p.z)*step(p.z,4.97)*step(1.0,p.y)*step(p.y,7.3);\n return mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.8,.8,.82),k);\n}\nvec3 edgeAO(').replace('vec3 outgoingLight = edgeAO(vEP,normalize(vEN),reflectedLight.indirectDiffuse);','vec3 outgoingLight = limeIn(vEP,edgeAO(vEP,normalize(vEN),reflectedLight.indirectDiffuse));');};
         meshes.forEach(o=>{
           const m=o.material;
           if(Array.isArray(m)||!o.geometry.attributes.uv2||m.type!=='MeshStandardMaterial')return;
           const b=new T.MeshBasicMaterial({map:m.map,color:m.color.clone(),lightMap:/^(grass|pavement)_tex/.test(m.name)?lmG:lmM,lightMapIntensity:LM_S});
           b.name=m.name;b.userData.live=m;bakedList.push([o,m]);o.material=b;o.receiveShadow=false;
+          if(EDGE_FX)b.onBeforeCompile=/^lime_tex/.test(m.name)?limeInside:edgeShade;
         });
       }
       const buckets=new Map(),loose=[];
@@ -527,7 +633,7 @@ sky.renderOrder=-1;add(sky);
 
 // ---- building constants (used by the code-driven parts) ----
 const XN=-20.055,HW=3.855,HH=4.8,HZ=-12,IW=HW;   // opening = room width: x -23.91 … -16.2 (7.71 wide), right after Goliath 9000   // hallway behind the wall for the statue: opening 6 wide, 4.8 high, 14 deep
-[XN,XN-16,XN-32].forEach(cx=>{const l=new T.PointLight(0xffe0a0,.35,24,2);l.position.set(cx,F+4,-9.5);add(l);});   // one soft light in each recess room (statue room, golem room, dance room)
+[XN,XN-16,XN-32].forEach(cx=>{const l=new T.PointLight(0xffe0a0,.45,24,2);l.position.set(cx,F+4,-9.5);add(l);});   // one soft light in each recess room (statue room, golem room, dance room)
 // Doors
 const bronze=std({color:0x3a2a1c,roughness:.4,metalness:.8});
 const brass=std({color:0xf2b52c,roughness:.25,metalness:.9});
@@ -598,7 +704,11 @@ const HOLO_U={uT:{value:0}};
 const LATER=[];function runLater(){const f=LATER.shift();if(f){f();setTimeout(runLater,0);}}   // plaque fitting runs one plaque at a time after the museum is on screen
 const QK=DPR>=1.5?2:1.5,FITH=Math.round(3000*QK);const FITCV=document.createElement('canvas');   // one scratch canvas shared by every plaque's fit()
 const PLQ={h:0,l:[],a:[]};
-function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc=1,jpUnder='',enUnder='',uc='',jpHint='',enHint='',eq=false,hi=false,ts=1){   // ts = text size factor (margins stay the same)
+let _sst=null;function softShadowTex(){   // soft-edged square, alpha only: the plane is bigger than the card, so the falloff is outside the card edge (a fake blurred contact shadow, no extra light, no shadow map)
+  if(_sst)return _sst;const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),d=g.createImageData(S,S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const e=Math.min(i,S-1-i,j,S-1-j)/(S*.5),t=Math.min(1,e/.38),s=t*t*(3-2*t),a=s;const k=(j*S+i)*4;d.data[k]=d.data[k+1]=d.data[k+2]=255;d.data[k+3]=Math.round(255*a);}
+  g.putImageData(d,0,0);_sst=new T.CanvasTexture(c);_sst.wrapS=_sst.wrapT=T.ClampToEdgeWrapping;_sst.minFilter=T.LinearFilter;_sst.generateMipmaps=false;return _sst;}
+function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc=1,jpUnder='',enUnder='',uc='',jpHint='',enHint='',eq=false,hi=false,ts=1,id='',z=-5.94){   // ts = text size factor (margins stay the same); id = layout.json/edit-mode name; z = wall depth
   cW=Math.round(cW*QK);cH=Math.round(cH*QK);sc*=QK;   // plaque text is drawn at QK x the old canvas size (same layout, sharper glyphs)
   let paint;const bT=ctex(cW,cH,paint=(g,w,h)=>{
     // Museum wall-card layout (modelled on the Great Wave plaque photo): navy small line, big serif title, body, thin rule, then the English half in the same order.
@@ -638,23 +748,31 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
       let fs=fz(hi?.19:.15);g.font=`700 ${fs}px ${SF}`;const mw=g.measureText(jpTitle).width;if(mw>TW)fs=Math.round(fs*Math.max(.7,TW/mw));
       py=wrap(jpTitle,`700 ${fs}px ${SF}`,'#0d0d10',PL,py,TW,fs*1.25)+.05*u;
     }
-    py=wrap(jpBody,`${hi?600:500} ${fz(hi?.098:.086)}px ${SS}`,hi?'#17140f':'#2a2d33',PL,py,TW,.142*u);
+    py=wrap(jpBody,`${hi?600:500} ${fz(hi?.098:.086)}px ${SS}`,hi?'#100e0a':'#1a1c21',PL,py,TW,.142*u);
     py+=.06*u;g.fillStyle=hi?'#b8924a':'#4a5590';g.fillRect(PL,py,TW,Math.max(1,.0035*u));py+=.085*u;   // thin rule, same width as the text
     const se=enUnder||enSub;
     if(se) py=wrap(se,`700 ${fz(hi?.082:.074)}px ${SS}`,NV,PL,py,TW,.105*u);
     if(enTitle) py=wrap(enTitle,`700 ${fz(hi?.09:.074)}px ${SS}`,'#0d0d10',PL,py,TW,.105*u)+.04*u;
-    return wrap(enBody,`${hi?600:500} ${fz(hi?.088:.078)}px ${SS}`,hi?'#1f1c17':'#3a3d44',PL,py,TW,.125*u,true);
+    const rEnd=wrap(enBody,`${hi?600:500} ${fz(hi?.088:.078)}px ${SS}`,hi?'#17140f':'#262830',PL,py,TW,.125*u,true);
+    // fake ambient occlusion: a soft dark rim along all four edges (the card sits slightly recessed), strongest at the top and left where the light is blocked by the frame lip
+    {const e=Math.max(6,.075*u0),gT=g.createLinearGradient(0,0,0,e),gB=g.createLinearGradient(0,h,0,h-e),gL=g.createLinearGradient(0,0,e,0),gR=g.createLinearGradient(w,0,w-e,0);
+     [[gT,.16,0,0,w,e],[gB,.09,0,h-e,w,e],[gL,.12,0,0,e,h],[gR,.07,w-e,0,e,h]].forEach(([gr,a,x,y,ww,hh])=>{gr.addColorStop(0,'rgba(20,18,30,'+a+')');gr.addColorStop(.45,'rgba(20,18,30,'+(a*.28)+')');gr.addColorStop(1,'rgba(20,18,30,0)');g.fillStyle=gr;g.fillRect(x,y,ww,hh);});}
+    return rEnd;
   });
   bT.wrapS=bT.wrapT=T.ClampToEdgeWrapping;
-  const shd=plane(cw,ch,x+.04,y-.03,-5.98,0,0,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}));
-  const bk=box(cw,ch,.03,x,y,-5.96,std({color:hi?0xf8f4ea:0xf5f6fa,roughness:.9}));
-  const cm=plane(cw,ch,x,y,-5.94,0,0,std({map:bT,roughness:.9}));
+  const SM=.26;   // the soft shadow reaches SM metres past the card on every side
+  const shd=plane(cw+2*SM,ch+2*SM,x+.06,y-.09,z-.04,0,0,new T.MeshBasicMaterial({map:softShadowTex(),color:0x000000,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  const bk=box(cw+.024,ch+.024,.05,x,y,z-.025,std({color:0x8a847b,roughness:.8}));   // thick backing with a 1.2 cm warm-grey lip around the paper face: reads as a real 3D plaque
+  const cm=plane(cw,ch,x,y,z+.004,0,0,std({map:bT,color:0xe8e5e0,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));   // 4 mm in front of the backing + a depth offset: never z-fights
+  let grp=null,gy=0;   // with an id: shadow, backing and face become one group whose origin is the plaque itself, so the ?edit gizmo rotates/scales it in place
+  if(id){grp=new T.Group();grp.position.copy(cm.position);gy=grp.position.y;scene.add(grp);[shd,bk,cm].forEach(o=>{grp.add(o);o.position.sub(grp.position);});editTarget(id,grp);}
   cm.userData.set=(jb,eb,jt,et,ju,eu,col,jh,eh)=>{if(jh!==undefined){jpHint=jh;enHint=eh;}jpBody=jb;enBody=eb;jpTitle=jt;enTitle=et;jpUnder=ju;enUnder=eu;uc=col;const c=bT.image;paint(c.getContext('2d'),c.width,c.height);bT.needsUpdate=true;};
+  cm.userData.group=grp;
   let cy0=0;
-  const apply=h2=>{const H=Math.ceil(h2*(cW/cw)),c=bT.image;c.height=H;paint(c.getContext('2d'),c.width,H);bT.needsUpdate=true;
-    cm.geometry.dispose();cm.geometry=new T.PlaneGeometry(cw,h2);cm.position.y=cy0;
-    bk.geometry.dispose();bk.geometry=new T.BoxGeometry(cw,h2,.03);bk.position.y=cy0;
-    shd.geometry.dispose();shd.geometry=new T.PlaneGeometry(cw,h2);shd.position.y=cy0-.03;};
+  const apply=h2=>{const H=Math.ceil(h2*(cW/cw)),c=bT.image,yy=grp?cy0-gy:cy0;c.height=H;paint(c.getContext('2d'),c.width,H);bT.needsUpdate=true;
+    cm.geometry.dispose();cm.geometry=new T.PlaneGeometry(cw,h2);cm.position.y=yy;
+    bk.geometry.dispose();bk.geometry=new T.BoxGeometry(cw+.024,h2+.024,.05);bk.position.y=yy;
+    shd.geometry.dispose();shd.geometry=new T.PlaneGeometry(cw+2*SM,h2+2*SM);shd.position.y=yy-.09;};
   const doFit=(vs,cy)=>{cy0=cy;
     const t=FITCV;t.width=cW;t.height=FITH;const tg=t.getContext('2d');let mx=0;
     vs.forEach(v=>{const sv=[jpBody,enBody,jpTitle,enTitle,jpUnder,enUnder,jpHint,enHint];[jpBody,enBody,jpTitle,enTitle,jpUnder,enUnder]=v;if(v.length>6){jpHint=v[6];enHint=v[7];}mx=Math.max(mx,paint(tg,cW,FITH));[jpBody,enBody,jpTitle,enTitle,jpUnder,enUnder,jpHint,enHint]=sv;});
@@ -667,7 +785,7 @@ function museumCard(x,y,cw,ch,cW,cH,jpSub,jpTitle,jpBody,enSub,enTitle,enBody,sc
 }
 const bioJP="私の情熱は、優れたデザインと、人に楽しんでもらえるものを作ることです。ここにあるゲームのポートフォリオを自由に見てください。ゲームをクリックしてズームし、キャンバスをクリックするとゲームを遊べます！";
 const bioEN="My passion is good design and making things that people enjoy. Please feel free to look around my game portfolio here, click to zoom into a game, and click on the canvas to play the game!";
-const BIO={x:2.65,z:-5.85,rot:-.38,W:1.5,H:2.34,base:F+.55};   // floor stand x/z, tilt, plaque width, start height, height of the pole top
+const BIO={x:2.25,z:-5.85,rot:-.38,W:1.65,H:2.34,base:F+.55};   // floor stand x/z, tilt, plaque width, start height, height of the pole top
 bioPlaqueMesh=(function(){   // museum plaque on its own black floor stand to the right of the hexagon pedestal, exact museumCard layout
   const PW=BIO.W,PH=BIO.H;
   const cm=museumCard(
@@ -679,28 +797,51 @@ bioPlaqueMesh=(function(){   // museum plaque on its own black floor stand to th
   const rm=[];scene.traverse(o=>{if(o!==cm&&o.position.z<-5.93&&o.position.z>-5.99&&Math.abs(o.position.x-BIO.x)<.1)rm.push(o);});
   rm.forEach(o=>scene.remove(o));
   const grp=new T.Group();grp.position.set(BIO.x,F,BIO.z);grp.rotation.y=BIO.rot;scene.add(grp);
+  const BIO0={x:BIO.x,z:BIO.z,rot:BIO.rot};
+  {const v=layoutEntry('stand.bio');if(v){if(v.position){BIO.x=v.position[0];BIO.z=v.position[2];grp.position.x=BIO.x;grp.position.z=BIO.z;}if(v.rotation)BIO.rot=grp.rotation.y=v.rotation[1];}}   // applied before the camera paths read BIO
   const blkM=std({color:0x1a1b1e,roughness:0.42,metalness:0.35});
   const base=new T.Mesh(new T.BoxGeometry(0.82,0.04,0.48),blkM);base.position.y=0.02;base.castShadow=base.receiveShadow=true;grp.add(base);
   const post=new T.Mesh(new T.CylinderGeometry(0.036,0.042,0.53,16),blkM);post.position.set(0,0.285,0);post.castShadow=post.receiveShadow=true;grp.add(post);
   const head=new T.Group();head.position.set(0,0.55+PH/2,0);grp.add(head);
   const frame=new T.Mesh(new T.BoxGeometry(PW+0.07,PH+0.07,0.04),blkM);frame.castShadow=frame.receiveShadow=true;head.add(frame);
-  cm.position.set(0,0,0.022);head.add(cm);
+  cm.position.set(0,0,0.026);head.add(cm);
   cm.userData.relayout=h=>{frame.geometry.dispose();frame.geometry=new T.BoxGeometry(PW+0.07,h+0.07,0.04);head.position.y=0.55+h/2;};   // frame follows the plaque height
   cm.userData.fit([[bioJP,bioEN,'ルカ','Luca','','']],0);   // the plaque is exactly as tall as its text (it used to be a fixed 1.95 high, so the English half was cut off)
+  editTarget('stand.bio',grp,{noLayout:true,def:{position:[BIO0.x,F,BIO0.z],rotation:[0,BIO0.rot,0],scale:[1,1,1]},
+    apply:v=>{if(v.position){BIO.x=grp.position.x=v.position[0];BIO.z=grp.position.z=v.position[2];}if(v.rotation)BIO.rot=grp.rotation.y=v.rotation[1];syncBioUi();},
+    read:()=>({position:grp.position.toArray(),rotation:[0,grp.rotation.y,0],scale:[1,1,1]})});
   LATER.push(()=>bioAfterFit());
   return cm;
 })();
+function standPlaque(name,x,z,rot,w,jpTitle,jpBody,enTitle,enBody){   // lobby-style floor stand with a fitted museum plaque (?edit: whole stand is one target)
+  const cm=museumCard(x,F+2.0,w,1.6,760,1200,'',jpTitle,jpBody,'',enTitle,enBody,1.0,'','','','','',false,false,.75);
+  const rm=[];scene.traverse(o=>{if(o!==cm&&Math.abs(o.position.z-cm.position.z)<.05&&Math.abs(o.position.x-cm.position.x)<.1)rm.push(o);});
+  rm.forEach(o=>o.parent&&o.parent.remove(o));   // the wall backing and shadow: a stand has its own frame
+  const grp=new T.Group();grp.position.set(x,F,z);grp.rotation.y=rot;scene.add(grp);
+  const blkM=std({color:0x1a1b1e,roughness:0.42,metalness:0.35});
+  const base=new T.Mesh(new T.BoxGeometry(0.82,0.04,0.48),blkM);base.position.y=0.02;base.castShadow=base.receiveShadow=true;grp.add(base);
+  const post=new T.Mesh(new T.CylinderGeometry(0.036,0.042,0.53,16),blkM);post.position.set(0,0.285,0);post.castShadow=post.receiveShadow=true;grp.add(post);
+  const head=new T.Group();head.position.set(0,0.55,0);grp.add(head);
+  const frame=new T.Mesh(new T.BoxGeometry(w+0.07,1.67,0.04),blkM);frame.castShadow=frame.receiveShadow=true;head.add(frame);
+  cm.position.set(0,0,0.026);head.add(cm);
+  const key=new T.SpotLight(0xffd9a0,2.4,10,PI/5,.6,1.4);key.position.set(0,3.4,2.6);const keyT=new T.Object3D();grp.add(keyT);key.target=keyT;grp.add(key);   // one wide spot over the whole plaque
+  cm.userData.relayout=h=>{frame.geometry.dispose();frame.geometry=new T.BoxGeometry(w+0.07,h+0.07,0.04);head.position.y=0.55+h/2;keyT.position.set(0,0.55+h/2,0.022);};
+  cm.userData.fit([[jpBody,enBody,jpTitle,enTitle,'','']],0);
+  LATER.push(()=>{cm.userData.relayout(cm.geometry.parameters.height);});
+  editTarget(name,grp);
+  return cm;
+}
 const vid=document.createElement('video');
-let vidScreen,vidMat;vid.src=clip('goliathgameplay1.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
+let vidScreen,vidMat;vid.src=clip('goliath9000.mp4');vFall(vid);vid.loop=true;vid.muted=true;vid.playsInline=true;vid.preload='none';
 const pVid=new T.VideoTexture(vid);vtFix(pVid,vid);
 pVid.minFilter=pVid.magFilter=T.LinearFilter;pVid.encoding=T.sRGBEncoding;
 // Video in the same slim black museum frame + cream mat as the middle painting
 (function(){
   const x=-12.91,y=F+3.2,vw=3.6,vh=2.025,m=.21,t=.07,w=vw+2*m,h=vh+2*m;
   const blk=std({color:0x111111,roughness:.28,metalness:.15});
-  plane(w+2*t,h+2*t,x+.05,y-.05,-5.98,0,0,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.24}));
-  vidMat=plane(w,h,x,y,-5.96,0,0,std({color:0xf2ede2,roughness:.82}));
-  vidScreen=plane(vw,vh,x,y,-5.955,0,0,new T.MeshBasicMaterial({map:pVid,toneMapped:false}));
+  plane(w+2*t+.7,h+2*t+.7,x+.07,y-.1,-5.975,0,0,new T.MeshBasicMaterial({map:softShadowTex(),color:0x000000,transparent:true,opacity:.8,depthWrite:false}));
+  vidMat=plane(w,h,x,y,-5.96,0,0,std({color:0xf2ede2,roughness:.82,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  vidScreen=plane(vw,vh,x,y,-5.952,0,0,new T.MeshBasicMaterial({map:pVid,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));
   box(w+2*t,t,.08,x,y+h/2+t/2,-5.93,blk);
   box(w+2*t,t,.08,x,y-h/2-t/2,-5.93,blk);
   box(t,h,.08,x-w/2-t/2,y,-5.93,blk);
@@ -730,16 +871,17 @@ const vidPlaqueMesh=museumCard(
   '','Goliath 9000',
   TXT.g[1],
   1.3,'Unity','Unity','#2ecc55',
-  GHJ0,GHE0,true
+  GHJ0,GHE0,true,false,1,'plaque.goliath'
 );
 vidPlaqueMesh.userData.fit(()=>Object.keys(TXT).map(k=>[...TXT[k],...META[k],k==='g'?GHJ:'',k==='g'?GHE:'']),F+3.0);
 // Button plaque under the video frame, above the wood paneling: vertical, 4 coloured cylinder buttons
 const GHJ='',GHE='';   // coloured line on the Game page
 const GT={p:["3週間で、期限内に完成。","Finished on time, in 3 weeks."],d:["モデルもリグも自分で作成。","I made the models and rigs."],u:["世界観に合わせたUIです。","UI built for the game's world."],e:["撃つ楽しさはエフェクトで決まる。","Effects make shooting fun."],v:["3週間で大手スタジオ級の画。","Big studio look in 3 weeks."]};
-const BTN=[{n:'Game',c:0x2ecc55,v:'goliathgameplay1.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
-const btnHits=[];let btnFace;
-(function(){
-  const bx=-12.91,by=F+1.38,bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
+const BTN=[{n:'Game',c:0x2ecc55,v:'goliath9000.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'goliath9000flathead.mp4',k:'d',s:['goliath9000flathead.mp4','goliath9000ig88.mp4','goliath3d.mp4']},{n:'UI',c:0xf5b800,v:'goliath9000ui2.mp4',k:'u',s:['goliath9000ui2.mp4','goliathui1.mp4']},{n:'VFX',c:0xb44cff,v:'goliatheffect1.mp4',k:'e',s:['goliatheffect1.mp4','goliatheffect2.mp4']},{n:'Rendering',c:0xf03a2e,v:'goliaththermal1.mp4',k:'v',s:['goliaththermal1.mp4','goliaththermal2.mp4']},{n:'Planning',c:0x19c9d6,img:'assets/clips/goliath9000/planning.jpg',k:'p'}];
+// One editable row of topic buttons (coloured cylinders + labels + hit areas under a painting).
+// Everything lives in one group, so ?edit can move/scale the row and recolour each button; layout.json stores it.
+function buttonRow(name,bx,by,BTN,btnHits){
+  const bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
   const mc=document.createElement('canvas').getContext('2d');mc.font='700 '+FS+'px sans-serif';
   const lw=BTN.map(q=>mc.measureText(q.n).width/PX);
   const bw=pad*2+lw.reduce((u,v)=>u+v,0)+BTN.length*(bd+gap)+(BTN.length-1)*ig;
@@ -750,17 +892,32 @@ const btnHits=[];let btnFace;
     BTN.forEach((q,i)=>g.fillText(q.n,(pos[i]+bd+gap)*PX,h/2+2));
   });
   tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
-  plane(bw,bh,bx+.03,by-.02,-5.98,0,0,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}));
-  box(bw,bh,.03,bx,by,-5.96,std({color:0xe8ebf0,roughness:.9}));
-  btnFace=plane(bw,bh,bx,by,zf,0,0,std({map:tx,roughness:.9}));
+  const row=new T.Group();row.position.set(bx,by,zf);scene.add(row);
+  const put=o=>{row.add(o);o.position.sub(row.position);return o;};   // same world position, now relative to the row
+  put(plane(bw+.2,bh+.2,bx+.04,by-.05,-5.98,0,0,new T.MeshBasicMaterial({map:softShadowTex(),color:0x000000,transparent:true,opacity:.7,depthWrite:false})));
+  put(box(bw,bh,.03,bx,by,-5.96,std({color:0xe8ebf0,roughness:.9})));
+  const face=put(plane(bw,bh,bx,by,zf+.004,0,0,std({map:tx,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6})));
   BTN.forEach((q,i)=>{
-    const x=bx-bw/2+pos[i]+bd/2,y=by;
-    const ring=new T.Mesh(new T.CylinderGeometry(bd/2,bd/2,.03,28),std({color:0x1a1a1e,roughness:.5}));ring.rotation.x=PI2;ring.position.set(x,y,zf+.015);add(ring);
-    const m=new T.Mesh(new T.CylinderGeometry(bd*.37,bd*.435,.05,28),new T.MeshBasicMaterial({color:q.c,toneMapped:false}));
-    m.rotation.x=PI2;m.position.set(x,y,zf+.04);add(m);q.m=m;q.z=zf+.04;
-    const x0=i?pos[i]-ig/2:0,x1=i<BTN.length-1?pos[i]+bd+gap+lw[i]+ig/2:bw,hp=plane(x1-x0,bh+.16,bx-bw/2+(x0+x1)/2,y,zf+.1,0,0,new T.MeshBasicMaterial({visible:false}));hp.userData.i=i;btnHits.push(hp);
+    const cx=pos[i]+bd/2-bw/2;
+    const ring=put(new T.Mesh(new T.CylinderGeometry(bd/2,bd/2,.03,28),std({color:0x1a1a1e,roughness:.5})));ring.rotation.x=PI2;ring.position.set(cx,0,.015);
+    const m=put(new T.Mesh(new T.CylinderGeometry(bd*.37,bd*.435,.05,28),new T.MeshBasicMaterial({color:q.c,toneMapped:false})));
+    m.rotation.x=PI2;m.position.set(cx,0,.04);q.m=m;q.z=.04;
+    const x0=i?pos[i]-ig/2:0,x1=i<BTN.length-1?pos[i]+bd+gap+lw[i]+ig/2:bw;
+    const hp=put(plane(x1-x0,bh+.16,bx-bw/2+(x0+x1)/2,by,zf+.1,0,0,new T.MeshBasicMaterial({visible:false})));
+    hp.userData.i=i;btnHits.push(hp);
   });
-})();
+  const hex=n=>'#'+n.toString(16).padStart(6,'0'),unhex=s=>parseInt(s.slice(1),16);
+  const gl=new T.PointLight(0xffd9a0,.5,6,2);gl.position.set(bx,F+2.6,-4.6);add(gl);   // soft light so the video wall and the buttons read as real objects
+  editTarget(name,row,{
+    fields:BTN.map((q,i)=>({key:'color'+i,label:q.n,type:'color',get:()=>hex(q.c),set:v=>{q.c=unhex(v);q.m.material.color.set(q.c);}})),
+    read:()=>Object.assign(objTransform(row),{props:Object.fromEntries(BTN.map((q,i)=>['color'+i,hex(q.c)]))}),
+    apply:v=>{if(v.position)row.position.fromArray(v.position);if(v.rotation)row.rotation.fromArray(v.rotation);if(v.scale)row.scale.fromArray(v.scale);
+      if(v.props)BTN.forEach((q,i)=>{const c=v.props['color'+i];if(c){q.c=unhex(c);q.m.material.color.set(q.c);}});}
+  });
+  return face;
+}
+const btnHits=[];let btnFace;
+btnFace=buttonRow('buttons.goliath',-12.91,F+1.38,BTN,btnHits);
 function lightBtns(a){BTN.forEach((q,j)=>q.m.material.color.set(q.c).multiplyScalar(j===a?1:.5));}
 lightBtns(0);
 let seqT=null,seqI=0,seqB=null;const seqPos={};
@@ -802,33 +959,12 @@ function mkGame(o){
   vid.addEventListener('error',()=>{const f=decodeURIComponent(vid.src.split('/').pop()),u=clipUrls(f).map(x=>new URL(x,location.href).href);if(decodeURI(vid.src)===decodeURI(u[u.length-1])){vid._missing=true;screen.material.map=phT;screen.material.needsUpdate=true;screen.scale.set(1,1,1);}});   // clip missing everywhere: a placeholder frame instead of a black screen
   vid.addEventListener('loadeddata',()=>{if(vid._missing){vid._missing=false;screen.material.map=pV;screen.material.needsUpdate=true;}});
   if(o.FB)vid.addEventListener('error',()=>{const f=decodeURIComponent(vid.src.split('/').pop());if(o.FB[f]){vid.src=clip(o.FB[f]);vid.load();playIf(vid);}});
-  const plaque=museumCard(x+3.21,F+2.75,2.0,3.4,760,1290,'',META.g[0],TXT.g[0],'',META.g[1],TXT.g[1],1.3,META.g[2],META.g[3],'#2ecc55',o.hj||'',o.he||'',true);
+  const plaque=museumCard(x+3.21,F+2.75,2.0,3.4,760,1290,'',META.g[0],TXT.g[0],'',META.g[1],TXT.g[1],1.3,META.g[2],META.g[3],'#2ecc55',o.hj||'',o.he||'',true,false,1,'plaque.'+o.id);
   plaque.userData.fit(()=>Object.keys(TXT).map(k=>[...TXT[k],...META[k],k==='g'?(o.hj||''):'',k==='g'?(o.he||''):'']),F+3.0);
   const hit=plane(6.6,5.2,x+.91,F+2.5,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
   const btnHits=[];
   const fv0=()=>{if(!o.fit||!vid.videoWidth){screen.scale.set(1,1,1);return;}const r=(vid.videoWidth/vid.videoHeight)/(vw/vh);screen.scale.set(r<1?r:1,r>1?1/r:1,1);};
-  (function(){
-    const bx=x,by=F+1.38,bh=.6,zf=-5.94,PX=Math.round(500*QK),FS=50*PX/500,pad=.12,gap=.07,ig=.1,bd=.21;
-    const mc=document.createElement('canvas').getContext('2d');mc.font='700 '+FS+'px sans-serif';
-    const lw=BTN.map(q=>mc.measureText(q.n).width/PX);
-    const bw=pad*2+lw.reduce((u,v)=>u+v,0)+BTN.length*(bd+gap)+(BTN.length-1)*ig;
-    const pos=[];let lx=pad;BTN.forEach((q,i)=>{pos.push(lx);lx+=bd+gap+lw[i]+ig;});
-    const tx=ctex(Math.round(bw*PX),Math.round(bh*PX),(g,W,H)=>{
-      g.fillStyle='#e8ebf0';g.fillRect(0,0,W,H);g.fillStyle='#14161a';g.textBaseline='middle';g.textAlign='left';g.font='700 '+FS+'px sans-serif';
-      BTN.forEach((q,i)=>g.fillText(q.n,(pos[i]+bd+gap)*PX,H/2+2));
-    });
-    tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;
-    plane(bw,bh,bx+.03,by-.02,-5.98,0,0,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.22}));
-    box(bw,bh,.03,bx,by,-5.96,std({color:0xe8ebf0,roughness:.9}));
-    plane(bw,bh,bx,by,zf,0,0,std({map:tx,roughness:.9}));
-    BTN.forEach((q,i)=>{
-      const px=bx-bw/2+pos[i]+bd/2;
-      const ring=new T.Mesh(new T.CylinderGeometry(bd/2,bd/2,.03,28),std({color:0x1a1a1e,roughness:.5}));ring.rotation.x=PI2;ring.position.set(px,by,zf+.015);add(ring);
-      const mm=new T.Mesh(new T.CylinderGeometry(bd*.37,bd*.435,.05,28),new T.MeshBasicMaterial({color:q.c,toneMapped:false}));
-      mm.rotation.x=PI2;mm.position.set(px,by,zf+.04);add(mm);q.m=mm;q.z=zf+.04;
-      const x0=i?pos[i]-ig/2:0,x1=i<BTN.length-1?pos[i]+bd+gap+lw[i]+ig/2:bw,hp=plane(x1-x0,bh+.16,bx-bw/2+(x0+x1)/2,by,zf+.1,0,0,new T.MeshBasicMaterial({visible:false}));hp.userData.i=i;btnHits.push(hp);
-    });
-  })();
+  buttonRow('buttons.'+o.id,x,F+1.38,BTN,btnHits);
   let seqT=null,seqI=0,seqB=null;const seqPos={};
   vid.addEventListener('loadedmetadata',()=>{if(vid._rt){vid.currentTime=vid._rt;vid._rt=0;}});
   const setSrc=(f,tt)=>{if(!vid.src.endsWith(f)){vid._rt=tt||0;vid.src=clip(f);vid.load();}else vid.currentTime=tt||0;playIf(vid);};
@@ -845,13 +981,13 @@ function mkGame(o){
     else plaque.userData.set(...TXT[b.k],...META[b.k],'#'+b.c.toString(16).padStart(6,'0'));
     light(i);
     b.m.position.z=b.z-.03;setTimeout(()=>{b.m.position.z=b.z;},170);};
-  return {vid,screen,mat,plaque,hit,btnHits,press,active:()=>seqB?BTN.indexOf(seqB):0};
+  return {vid,screen,mat,plaque,hit,btnHits,press,colors:()=>BTN.map(q=>q.c),active:()=>seqB?BTN.indexOf(seqB):0};
 }
 
 // ---- mika.exe (x -40.91): 4:3 frame, old school Windows XP style ----
-const M=mkGame({x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
+const M=mkGame({id:'mika',x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["90年代末〜2000年代初めの雰囲気。","Late 90s, early 2000s style."],u:["本物に見えて、全部自作です。","Looks real, but all my own UI."],e:["何をするか分からない怖さ。","You never know what she does."],p:["ミカはPCに潜むウイルス。","Mika is a virus on your PC."]},src:'mika_copy.mp4',tj:'私は3Dだけでなく、日本風の2Dゲームも作れます。',te:'I can do not only 3D but also Japanese-style 2D games.',
   hj:'',he:'',
-  BTN:[{n:'Game',c:0x2ecc55,v:'mika.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
+  BTN:[{n:'Game',c:0x2ecc55,v:'mika_copy.mp4',k:'g'},{n:'2D',c:0x2f7de8,v:'mika2d.mp4',k:'d'},{n:'UI',c:0xf5b800,v:'mikaui.mp4',k:'u'},{n:'VFX',c:0xb44cff,v:'mikavfx.mp4',k:'e',s:['mikavfx.mp4','mikaglitch.mp4'],full:true},{n:'Planning',c:0x19c9d6,img:'assets/clips/mika_exe/planning.jpg',k:'p'}],
   META:{g:['ミカ.exe','mika.exe','HTML / JavaScript','HTML / JavaScript'],d:['2Dアート','2D','Photoshop','Photoshop'],u:['UI','UI','Photoshop / HTML','Photoshop / HTML'],e:['エフェクト (VFX)','VFX','Photoshop / JavaScript','Photoshop / JavaScript'],p:['企画','Planning','PowerPoint','PowerPoint']},
   TXT:{
     g:["ミカ.exeは、ゲームジャムで1週間、HTMLとJavaScriptで一人で作った日本風ホラーノベルゲームです。AIは作業を速める道具として使い、アイデアとデザインは私のものです。絵画をクリックすると、ゲームをプレイできます。",
@@ -873,218 +1009,78 @@ const M=mkGame({x:-44.91,fy:F+3.3,vw:3.5,vh:2.625,m:.1,fit:true,go:true,T:{d:["9
   glowT.wrapS=glowT.wrapT=T.ClampToEdgeWrapping;
   [-1,1].forEach(sd=>{const X0=cx+sd*(IW-.05),Xc=X0-sd*.28,Y=F+2.75,Z=-6.5;
     const sp=new T.Sprite(new T.SpriteMaterial({map:glowT,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.6,fog:false}));sp.scale.set(1.3,1.3,1);sp.position.set(Xc,Y+.12,Z);add(sp);
-    const pl=new T.PointLight(0xffc98a,.45,7,2);pl.position.set(Xc-sd*.25,Y+.15,Z+.3);add(pl);});
-  const sp=new T.SpotLight(0xfff0d6,1.2,12,PI/6,.85,1.4);sp.position.set(cx,F+4.5,-3.6);const o=new T.Object3D();o.position.set(cx,F+1.7,-6.4);scene.add(o);sp.target=o;add(sp);
-})();
-const PLA=.92;   // tilt of the angled signs (golem / dance / squid label stands)
-const SX=XN,SZ=-6.4;   // SX/SZ = centre of the painted canvas (the sign that stood here is now the canvas of the easel)
-const CVW=2.3,CVH=1.25,CVY=F+1.5,CVT=-.1;   // canvas size (m), centre height, backward lean
-const PAINT_FS=[];   // final font size per language block (logged: must stay 50 = never shrunk)
-// text painted on the canvas: oil-paint look (uneven edges, thick-paint highlight, brush underline for the highlighted phrase)
-const sTx=ctex(2640,1440,(g0,w0,h0)=>{const g=g0,w=w0/2,h=h0/2;g.scale(2,2);
-  g.fillStyle='#efe8d6';g.fillRect(0,0,w,h);
-  for(let i=0;i<5200;i++){g.fillStyle='rgba('+(i%2?'120,100,70':'255,255,250')+','+(.025+Math.random()*.035)+')';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*7,.7);g.fillRect(Math.random()*w,Math.random()*h,.7,1+Math.random()*7);}   // canvas weave
-  const g2=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.62);g2.addColorStop(0,'rgba(255,250,235,0)');g2.addColorStop(1,'rgba(120,95,60,.16)');g.fillStyle=g2;g.fillRect(0,0,w,h);
-  const inkA='#1d2a55',inkB='#2a1d17',inkH='#a3281c';
-  const FONT=jp=>(jp?'"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif':'"Segoe Script","Bradley Hand","Noteworthy","Marker Felt","Brush Script MT",cursive');
-  const wr=(parts,px,py,mw,lh,fs,dry)=>{const jp=/[\u3000-\u9fff]/.test(parts.map(q=>q[0]).join(''));
-    const fn=()=>'700 '+fs+'px '+FONT(jp);
-    const tk=[];parts.forEach(([t,h])=>{(jp?t.split(''):t.split(' ').filter(Boolean)).forEach(k=>tk.push({k,h}));});
-    g.font=fn();const sp=jp?0:g.measureText(' ').width;
-    let ln=[],lw=0;const lines=[];
-    tk.forEach(o=>{const w1=g.measureText(o.k).width;if(ln.length&&lw+sp+w1>mw){lines.push(ln);ln=[];lw=0;}lw+=(ln.length?sp:0)+w1;o.w=w1;ln.push(o);});
-    if(ln.length)lines.push(ln);
-    if(dry)return py+lines.length*lh;
-    let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
-    lines.forEach(L=>{let x=px;L.forEach((o,i)=>{if(i)x+=sp;
-      if(o.h){g.save();g.strokeStyle='rgba(163,40,28,.55)';g.lineCap='round';g.lineWidth=fs*.1;g.beginPath();g.moveTo(x,py+fs*1.12);g.quadraticCurveTo(x+o.w*.5,py+fs*1.12+(rr()-.5)*5,x+o.w,py+fs*1.1+(rr()-.5)*4);g.stroke();g.restore();}
-      g.save();g.font=fn();g.textBaseline='top';const cy=py+(rr()-.5)*2,rot=(rr()-.5)*.012;g.translate(x,cy);g.rotate(rot);
-      g.fillStyle='rgba(255,246,220,.55)';g.fillText(o.k,-1.1,-1.1);      // thick-paint highlight
-      g.shadowColor='rgba(0,0,0,.22)';g.shadowBlur=1.6;g.fillStyle=o.h?inkH:(((x/60)|0)%2?inkA:inkB);g.fillText(o.k,0,0);
-      g.restore();x+=o.w;});py+=lh;});
-    return py;};
-  const fitWr=(parts,px,mw,k,tag)=>{let fs=50;while(fs>24&&wr(parts,px,60,mw,fs*k,fs,1)>h-34)fs--;PAINT_FS.push([tag,fs]);wr(parts,px,60,mw,fs*k,fs);};   // biggest size that fits the canvas (50 = the original size; it is never meant to go below)
-  g.font='700 54px '+FONT(0);g.fillStyle=inkH;g.textBaseline='top';
-  fitWr([["私はテクニカルアーティストとして働きたく、将来はクリエイティブディレクターになりたいです。",1],["見た目を良くすること、そして作品に命を吹き込むことが好きです。コーディングよりも、良いデザインと楽しいゲームプレイを大切にしています。",0]],56,590,1.38,'ja');
-  fitWr([["I want to work as a technical artist and in the future as a creative director.",1],["I'm passionate about making things look good and making them come alive. More than coding, I value good design and fun gameplay.",0]],700,570,1.3,'en');
-  window.__PAINT_FS=PAINT_FS;
-});
-sTx.wrapS=sTx.wrapT=T.ClampToEdgeWrapping;sTx.encoding=T.sRGBEncoding;
-// ---- EASEL: wooden easel, the canvas on it, painted text ----
-const QXS=-2.6,QZ=-9.4,qTx=ctex(1024,556,(g,w,h)=>{g.fillStyle='#efe8d6';g.fillRect(0,0,w,h);}),qTip=[430,190];let qLast=-1;
-const qPts=(()=>{const a=[];for(let i=0;i<=40;i++){const t=Math.PI*(1+1.45*i/40);a.push([512+130*Math.cos(t),200+130*Math.sin(t)]);}const e=a[40];for(let i=1;i<=14;i++)a.push([e[0]+(512-e[0])*i/14,e[1]+(395-e[1])*i/14]);return a;})();
-function qDraw(pr){const n=Math.round(pr*80)/80;if(n===qLast)return;qLast=n;const c=qTx.image,g=c.getContext('2d');g.fillStyle='#efe8d6';g.fillRect(0,0,1024,556);
- const N=Math.floor(Math.min(1,pr/.88)*(qPts.length-1));
- if(N>0){g.lineCap=g.lineJoin='round';[['#1f7a35',46],['#43b95e',30],['#8fe8a3',9]].forEach(([col,wd])=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(qPts[0][0],qPts[0][1]);for(let i=1;i<=N;i++)g.lineTo(qPts[i][0],qPts[i][1]);g.stroke();});}
- if(pr>.9){g.fillStyle='#1f7a35';g.beginPath();g.arc(512,470,32,0,7);g.fill();g.fillStyle='#43b95e';g.beginPath();g.arc(512,470,22,0,7);g.fill();qTip[0]=512;qTip[1]=470;}else{const q=qPts[N];qTip[0]=q[0];qTip[1]=q[1];}
- qTx.needsUpdate=true;}
-qDraw(0);qTx.encoding=T.sRGBEncoding;
-const mkEasel=(function(EXX,TEX,EZZ){
-  const wood=std({color:0x9a6a38,roughness:.82}),woodD=std({color:0x6e4a26,roughness:.85}),cream=std({color:0xe9e2cf,roughness:.8});
-  const g=new T.Group();g.position.set(EXX,F+.02,EZZ);add(g);
-  const bar=(w,h,d,x,y,z,m,rx,rz)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m||wood);o.position.set(x,y,z);o.rotation.set(rx||0,0,rz||0);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
-  const L=2.75,lean=.2,z0=-.12;   // front legs lean back by "lean"; z0 = their centre
-  [-1,1].forEach(sd=>bar(.075,L,.075,sd*(CVW/2+.06),L/2,z0,wood,-lean,0));
-  bar(.075,L*.98,.075,0,L*.49,z0-.55,woodD,.36,0);   // rear leg
-  bar(CVW+.3,.07,.12,0,CVY-(F+.02)-CVH/2-.045,-.05,wood);   // canvas ledge
-  bar(CVW+.3,.06,.08,0,L-.14,z0+.27-((L-.14)/L)*.54,wood);   // top brace
-  bar(CVW+.18,.05,.08,0,.62,z0+.27-(.62/L)*.54,woodD);       // lower brace
-  // the canvas
-  const cv=new T.Group();cv.position.set(0,CVY-(F+.02),-.04);cv.rotation.x=CVT;g.add(cv);
-  const fr=new T.Mesh(new T.BoxGeometry(CVW,CVH,.05),cream);fr.castShadow=fr.receiveShadow=true;cv.add(fr);
-  const face=new T.Mesh(new T.PlaneGeometry(CVW-.01,CVH-.01),new T.MeshBasicMaterial({map:TEX,toneMapped:false}));face.position.z=.027;face.receiveShadow=true;cv.add(face);
-  cv.updateMatrixWorld(true);g.updateMatrixWorld(true);
-  face.userData.isCanvas=true;
-  return face;
-});
-const sPlaque=mkEasel(SX,sTx,SZ);
-const qFace=mkEasel(SX+QXS,qTx,QZ);qFace.userData.isCanvas=false;
-
-(function(){   // ---- art studio around the easels (wood wall, paint splattered floor, ladder, shelf with paint, stool, cans)
-  const wt=ctex(512,256,(g,w,h)=>{g.fillStyle='#5a3a22';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,0,3,h);}for(let i=0;i<300;i++){g.fillStyle='rgba('+(i%2?'255,220,170':'30,15,5')+',.06)';g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*30,1);}});
-  const ft=ctex(512,512,(g,w,h)=>{g.fillStyle='#8a6240';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=64){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,y,w,3);}g.globalAlpha=.75;for(let i=0;i<70;i++){g.fillStyle=['#e53b3b','#3b82e5','#f5c518','#2ecc55','#b44cff'][i%5];g.beginPath();g.arc(Math.random()*w,Math.random()*h,2+Math.random()*9,0,7);g.fill();}});
-  wt.wrapS=wt.wrapT=ft.wrapS=ft.wrapT=T.RepeatWrapping;wt.repeat.set(2,1);ft.repeat.set(2,1);
-  plane(11.6,4.4,XN,F+2.2,-11.85,0,0,std({map:wt,roughness:.9}));
-  plane(11.6,5.8,XN,F+.03,-9.1,-PI2,0,std({map:ft,roughness:.9}));
-  const wd=std({color:0xb98a54,roughness:.8});
-  [-.25,.25].forEach(d=>{const r=box(.07,3.3,.07,XN-4.6+d,F+1.65,-11.45,wd);r.rotation.x=-.13;});
-  for(let i=0;i<7;i++)box(.5,.05,.05,XN-4.6,F+.4+i*.45,-11.52+i*.0,wd);
-  box(2.8,.06,.4,XN+4,F+1.9,-11.65,wd);
-  const cyl=(r,h,x,y,z,c)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,14),std({color:c,roughness:.6}));m.position.set(x,y,z);add(m);return m;};
-  [0xe53b3b,0x3b82e5,0xf5c518,0x2ecc55,0xb44cff,0xffffff].forEach((c,i)=>cyl(.09,.2,XN+3+i*.3,F+2.03,-11.65,c));
-  cyl(.3,.06,XN+3.3,F+.75,-10,0xb98a54);[[-.2,-.1],[.2,-.1],[0,.2]].forEach(([a,b])=>cyl(.025,.75,XN+3.3+a,F+.38,-10+b,0x6e4a26));
-  [0xe53b3b,0x3b82e5,0xf5c518].forEach((c,i)=>cyl(.17,.3,XN+4.2-i*.45,F+.17,-9.4-i*.3,c));
+    const pl=new T.PointLight(0xffc98a,.5,7,2);pl.position.set(Xc-sd*.25,Y+.15,Z+.3);add(pl);});
+  const sp=new T.SpotLight(0xfff0d6,2.0,12,PI/6,.85,1.4);sp.position.set(cx,F+4.5,-3.6);const o=new T.Object3D();o.position.set(cx,F+1.7,-6.4);scene.add(o);sp.target=o;add(sp);
 })();
 const sHit=plane(2*HW,4.9,XN,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
 
 // ---- DANCE INTERLUDE (between mika.exe and Guilty Lane): a small stage, Kobaton walks on and dances; label about optimization ----
-const DX=XN-16,DZ=-7.5,DR=1.1,DH=.16;   // stage centre x/z, radius, height (floorY knows about it). It stands in the new recess room between mika.exe and Guilty Lane, the same way the statue stands in its recess
+const DX=XN-16,DZ=-7.5;   // stage centre x/z, radius, height (floorY knows about it). It stands in the new recess room between mika.exe and Guilty Lane, the same way the statue stands in its recess
 const EX=XN-32,EZ=DZ;   // dance stage: centre of the third recess room (real room in museum.glb)
-const eBulbs=[],eCones=[];let eTopMat=null;
-(function(){
-  const sh=o=>{o.castShadow=false;o.receiveShadow=false;return add(o);};
-  const base=new T.Mesh(new T.CylinderGeometry(DR,DR+.08,DH,40),std({color:0x16121f,roughness:.35,metalness:.2}));base.position.set(EX,F+.02+DH/2,EZ);sh(base);
-  const tt=ctex(256,256,(g,w,h)=>{const n=6;for(let i=0;i<n;i++)for(let k=0;k<n;k++){g.fillStyle=(i+k)%2?'#ff3d9a':'#3dd9ff';g.fillRect(i*w/n,k*h/n,w/n,h/n);}});
-  tt.wrapS=tt.wrapT=T.ClampToEdgeWrapping;
-  eTopMat=new T.MeshBasicMaterial({map:tt,toneMapped:false});
-  const top=new T.Mesh(new T.CircleGeometry(DR-.06,40),eTopMat);top.rotation.x=-PI2;top.position.set(EX,F+.02+DH+.003,EZ);sh(top);
-  for(let i=0;i<14;i++){const a=i/14*PI*2,m=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
-    const b=new T.Mesh(new T.SphereGeometry(.055,10,8),m);b.position.set(EX+Math.cos(a)*(DR+.01),F+.02+DH*.6,EZ+Math.sin(a)*(DR+.01));sh(b);eBulbs.push(m);}
-  for(let i=0;i<3;i++){const g=new T.CylinderGeometry(.04,.6,4.2,20,1,true);g.translate(0,-2.1,0);
-    const m=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false});
-    const c=new T.Mesh(g,m);c.position.set(EX+(i-1)*.7,F+4.4,EZ);c.renderOrder=6;sh(c);eCones.push(c);}
-  PRE.push(()=>{
-    if(Math.abs(cam.position.x-EX)>14)return;   // nothing to animate when the stage is far away
-    const t=performance.now()/1000;
-    eBulbs.forEach((m,i)=>m.color.setHSL((t*.35+i/14)%1,1,.6));
-    eTopMat.color.setHSL((t*.25)%1,.55,.8);
-    eCones.forEach((c,i)=>{c.material.color.setHSL((t*.2+i/3)%1,1,.6);c.rotation.z=Math.sin(t*1.3+i*2.1)*.32;c.rotation.x=Math.cos(t*1.1+i*1.7)*.22;});
-  });
-})();
-
-const GOLEM={alive:0,paper:0,nudge:0};
-(function(){   // ---- GOLEM: clay figure in the recess room; the note in its mouth brings it to life ----
-  const cx=DX-.45,cz=DZ-1.7,PH=0,y0=F+.02,SC=.8;
-  const ped=new T.Mesh(new T.BoxGeometry(1.5,PH,1.1),std({color:0x3a3530,roughness:.9}));ped.position.set(cx,F+.02+PH/2,cz);add(ped);
-  const root=new T.Group();root.position.set(cx,y0,cz);add(root);   // the golem is the new rigged Kobaton model in rough clay, huge, rising out of a black pit
-  ped.visible=false;
-  {const pit=new T.Mesh(new T.CircleGeometry(2.6,48),new T.MeshBasicMaterial({color:0x050403}));pit.rotation.x=-PI/2;pit.position.set(cx,F+.035,cz);add(pit);const rim=new T.Mesh(new T.TorusGeometry(2.6,.1,8,48),std({color:0x2a2622,roughness:.8}));rim.rotation.x=-PI/2;rim.position.set(cx,F+.06,cz);add(rim);}
-  const G2=new T.Group();root.add(G2);
-  const BN={},AX=new T.Vector3(1,0,0),AZ=new T.Vector3(0,0,1),QQ=new T.Quaternion();
-  const clayTx=ctex(1024,1024,(g,w,h)=>{g.fillStyle='#7b5039';g.fillRect(0,0,w,h);for(let i=0;i<420;i++){const x=Math.random()*w,y=Math.random()*h,r=25+Math.random()*110,c=Math.random()>.5?'150,102,72':'55,30,20',gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+c+',.22)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}for(let i=0;i<22000;i++){g.fillStyle='rgba('+(Math.random()>.5?'170,120,90':'40,22,14')+','+(.06+Math.random()*.16)+')';g.fillRect(Math.random()*w,Math.random()*h,1,1+Math.random()*2);}});
-  clayTx.wrapS=clayTx.wrapT=T.RepeatWrapping;clayTx.encoding=T.sRGBEncoding;
-  new T.GLTFLoader().load('assets/kobaton.gltf',g=>{const m=g.scene;m.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(m),Hh=bb.max.y-bb.min.y,Wd=bb.max.x-bb.min.x;
-    m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mt=o.material.clone();mt.map=clayTx;mt.color.set(0xffffff);mt.roughness=1;mt.metalness=0;mt.bumpMap=clayTx;mt.bumpScale=1.2;mt.needsUpdate=true;o.material=mt;}});
-    const eyeM=new T.MeshBasicMaterial({color:0xffd23a,toneMapped:false,depthTest:false,depthWrite:false});
-    [-1,1].forEach(sd=>{const e=new T.Mesh(new T.SphereGeometry(Hh*.024,14,12),eyeM);e.position.set(sd*.085,Hh*.84,.2);e.renderOrder=20;m.add(e);});
-    const sc=6;G2.scale.set(6.6,sc,6);G2.position.y=4.3-sc*bb.max.y;G2.add(m);
-    ['neck','wing_R','wing_L'].forEach(n=>{const b=m.getObjectByName(n);if(b)BN[n]={b,q:b.quaternion.clone()};});});
-  const rb=(n,ax,a)=>{const o=BN[n];if(o)o.b.quaternion.copy(o.q).multiply(QQ.setFromAxisAngle(ax,a));};
-  PRE.push(()=>{
-    if(Math.abs(cam.position.x-DX)>16)return;
-    const t=performance.now()/1000;GOLEM.alive+=((GOLEM.target||0)-GOLEM.alive)*.05;const a=GOLEM.alive;
-    rb('wing_R',AZ,-a*(.5+Math.sin(t*3)*.4));rb('wing_L',AZ,a*(.5+Math.sin(t*3)*.4));rb('neck',AX,a*.1*Math.sin(t*2.3));
-    G2.rotation.y=a*Math.sin(t*1.2)*.3;root.position.y=y0+a*Math.abs(Math.sin(t*3))*.04;
-  });
-})();
-// ---- Recess room lights (the room itself is in museum.glb, a copy of the statue room): wall sconce glow + spotlight on the stage ----
+const dHit=plane(2*HW,4.9,DX,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false})),eHit=plane(2*HW,4.9,EX,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));   // click a room to zoom to its plaque
 [DX,EX].forEach(cx=>{
   const glowT=ctex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,222,155,1)');r.addColorStop(.4,'rgba(255,200,120,.35)');r.addColorStop(1,'rgba(255,190,100,0)');g.fillStyle=r;g.fillRect(0,0,w,h);});
   glowT.wrapS=glowT.wrapT=T.ClampToEdgeWrapping;
   [-1,1].forEach(sd=>{const X0=cx+sd*(IW-.05),Xc=X0-sd*.28,Y=F+2.75,Z=-6.5;
     const sp=new T.Sprite(new T.SpriteMaterial({map:glowT,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.6,fog:false}));sp.scale.set(1.3,1.3,1);sp.position.set(Xc,Y+.12,Z);add(sp);
-    const pl=new T.PointLight(0xffc98a,.3,7,2);pl.position.set(Xc-sd*.25,Y+.15,Z+.3);add(pl);});
+    const pl=new T.PointLight(0xffc98a,.38,7,2);pl.position.set(Xc-sd*.25,Y+.15,Z+.3);add(pl);});
 });
-const dTx=ctex(2680,1500,(g0,w0,h0)=>{const g=g0,w=w0/2,h=h0/2;g.scale(2,2);
-  g.fillStyle='#f6f3ec';g.fillRect(0,0,w,h);g.fillStyle='#0a2270';g.font='700 76px serif';g.textBaseline='top';g.textAlign='left';g.fillText('\u05d2\u05d5\u05dc\u05dd',50,10);g.fillText('\u05d2\u05d5\u05dc\u05dd',710,10);g.font='700 30px sans-serif';g.fillText('\u30b4\u30fc\u30ec\u30e0',190,48);g.fillText('GOLEM',190+500+0,48);g.fillStyle='#15130f';g.textAlign='left';g.textBaseline='top';
-  // parts = [[text,isHighlight],...]: only the highlighted phrase is bold dark blue on a soft marker band, the rest is plain dark text
-  const hl='#0a2270',dkc='#050403',mk='rgba(60,110,230,.16)';
-  const wr=(parts,px,py,mw,lh,fs,dry)=>{const jp=/[\u3000-\u9fff]/.test(parts.map(q=>q[0]).join(''));
-    const fn=h=>'700 '+fs+'px sans-serif';
-    const tk=[];parts.forEach(([t,h])=>{(jp?t.split(''):t.split(' ').filter(Boolean)).forEach(k=>tk.push({k,h}));});
-    g.font=fn(0);const sp=jp?0:g.measureText(' ').width;
-    let ln=[],lw=0;const lines=[];
-    tk.forEach(o=>{g.font=fn(o.h);const w1=g.measureText(o.k).width;if(ln.length&&lw+sp+w1>mw){lines.push(ln);ln=[];lw=0;}lw+=(ln.length?sp:0)+w1;o.w=w1;ln.push(o);});
-    if(ln.length)lines.push(ln);
-    if(dry)return py+lines.length*lh;
-    lines.forEach(L=>{let x=px;L.forEach((o,i)=>{if(i)x+=sp;if(o.h){g.fillStyle=mk;g.fillRect(x-(jp?0:sp/2),py+fs*.06,o.w+(jp?0:sp),fs*1.08);}g.font=fn(o.h);g.fillStyle=o.h?hl:dkc;g.fillText(o.k,x,py);x+=o.w;});py+=lh;});
-    return py;};
-  const fitWr=(parts,px,mw,k)=>{let fs=34;wr(parts,px,46+78,mw,fs*k,fs);};   // biggest size that fits the label
-  fitWr([["ユダヤの伝説に、ゴーレムの話があります。紙に命令を書いて口に入れると、ゴーレムは何でもやってくれます。AIも同じで、人間が命令を書いて口に入れなければ動けません。命令は慎重に書く必要があります。\u300c楽しいゲームを作って\u300dと書いても、ゴーレムは「楽しい」が何か分かりません。体は粘土で、人間の体ではなく、楽しさを経験したことがないからです。",0],["ゴーレムは単調な作業は得意ですが、結局は自分で考えられず、人間が必要です。",1]],50,600,1.38);
-  fitWr([["There is a Jewish legend about a golem, which does everything once you write a command on a piece of paper and put it in its mouth. AI is the same and cannot work without a person. If you write \u201cmake me a fun game\u201d, how would the golem know what \u201cfun\u201d is? It has a clay body and has never experienced fun. ",0],["It is good for monotonous work, but it cannot think on its own and needs a human.",1]],710,580,1.3);
-});
-dTx.wrapS=dTx.wrapT=T.ClampToEdgeWrapping;
-const dSign=(function(){
-  const W=2.46,H=1.38,A=PLA,hd=H*Math.cos(A)/2,nY=Math.cos(A),nZ=Math.sin(A),mx=DX,mz=-4.99,my=F+.82;
-  const metal=std({color:0x0b0b0c,roughness:.95,metalness:0}),cr=std({color:0xe4dfd2,roughness:.7}),dk=std({color:0x1a1a1c,roughness:.9}),TH=.07;
-  const nb=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return add(o);};
-  nb(1.7,.04,.6,mx,F+.02,mz,metal);
-  [-1,1].forEach(sd=>nb(.09,my-F-.1,.09,mx+sd*.7,F+.02+(my-F-.1)/2,mz,metal));
-  const slab=new T.Mesh(new T.BoxGeometry(W,TH,H),[cr,cr,cr,dk,cr,cr]);slab.position.set(mx,my,mz);slab.rotation.x=A;add(slab);
-  const o=TH/2+.002;
-  return plane(W,H,mx,my+nY*o,mz+nZ*o,-PI2+A,0,std({map:dTx,roughness:.55}));
+// ---- section display stands in the three empty rooms (lobby style floor stands) ----
+const SEC={};
+SEC.s=standPlaque('stand.section.s',-19.55,-4.9,0,1.8,'Who am I',
+  '私はテクニカルアーティストとして働きたく、将来はクリエイティブディレクターになりたいです。見た目を良くすること、そして作品に命を吹き込むことが好きです。コーディングよりも、良いデザインと楽しいゲームプレイを大切にしています。',
+  'Who am I',
+  "I want to work as a technical artist and in the future as a creative director. I'm passionate about making things look good and making them come alive. More than coding, I value good design and fun gameplay.");
+SEC.d=standPlaque('stand.section.d',-36.055,-4.9,0,1.8,'ゴーレム',
+  'ユダヤの伝説に、ゴーレムの話があります。紙に命令を書いて口に入れると、ゴーレムは何でもやってくれます。AIも同じで、人間が命令を書いて口に入れなければ動けません。命令は慎重に書く必要があります。「楽しいゲームを作って」と書いても、ゴーレムは「楽しい」が何か分かりません。体は粘土で、人間の体ではなく、楽しさを経験したことがないからです。ゴーレムは単調な作業は得意ですが、結局は自分で考えられず、人間が必要です。',
+  'GOLEM',
+  'There is a Jewish legend about a golem, which does everything once you write a command on a piece of paper and put it in its mouth. AI is the same and cannot work without a person. If you write “make me a fun game”, how would the golem know what “fun” is? It has a clay body and has never experienced fun. It is good for monotonous work, but it cannot think on its own and needs a human.');
+SEC.e=standPlaque('stand.section.e',-52.055,-4.9,0,1.8,'成長',
+  '人が死ぬのは、体が止まった時ではなく、成長を止めた時です。私はいつも新しいやり方や新しい技術を学びたいと思っています。自分を常に学ぶ者だと思い、技を磨いて、どんどん強くなっていきます。',
+  'Growth',
+  'People die not when their body fails but when they stop growing. I always want to learn new ways of doing things and new technologies. I always see myself as a learner, getting stronger and stronger at my craft.');
+
+// ---- pedestal + hologram next to the "who am I" stand: cycles role1-3 ----
+(function(){
+  const x=-21.4,z=-5.35,gY=F;
+  const blk=std({color:0x1a1b1e,roughness:.5,metalness:.25});
+  const grp=new T.Group();grp.position.set(x,gY,z);scene.add(grp);
+  const base=new T.Mesh(new T.CylinderGeometry(.42,.46,.08,24),blk);base.position.y=.04;base.castShadow=base.receiveShadow=true;grp.add(base);
+  const col=new T.Mesh(new T.CylinderGeometry(.24,.30,.82,24),blk);col.position.y=.49;col.castShadow=col.receiveShadow=true;grp.add(col);
+  const top=new T.Mesh(new T.CylinderGeometry(.36,.30,.06,24),blk);top.position.y=.93;top.castShadow=top.receiveShadow=true;grp.add(top);
+  editTarget('pedestal.role',grp);
+  const texs=['assets/role1.png','assets/role2.png','assets/role3.png'].map(f=>new T.TextureLoader().load(f));
+  texs.forEach(t=>{t.encoding=T.sRGBEncoding;t.minFilter=T.LinearFilter;t.generateMipmaps=false;});
+  const H=1.55,W=H*(887/1152),U={map:{value:texs[0]},uT:{value:0},uG:{value:0}};
+  const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,toneMapped:false,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 vUv;uniform sampler2D map;uniform float uT,uG;
+  float h(float n){return fract(sin(n*91.3458)*47453.5453);}
+  void main(){
+    float row=floor(vUv.y*170.);
+    float gb=step(.985-.7*uG,h(floor(uT*7.)+floor(vUv.y*14.)));
+    vec2 uv=vUv+vec2(gb*(h(row+uT)-.5)*(.06+.25*uG)+(h(floor(uT*18.))-.5)*.05*uG+sin(vUv.y*40.+uT*3.)*.002,0.);
+    vec4 t=texture2D(map,uv);
+    float l=t.r;
+    float sc=.82+.18*step(.5,fract(vUv.y*170.));
+    sc*=.92+.08*h(row+floor(uT*24.));
+    float fl=.82+.18*sin(uT*47.)*sin(uT*13.)+.06*h(floor(uT*30.));
+    float cyc=mod(uT,5.5),p=clamp(cyc/1.3,0.,1.),act=step(cyc,1.3);
+    float beam=act*exp(-pow((vUv.y-(1.-p))*55.,2.));
+    vec3 col=mix(vec3(.05,.45,.75),vec3(.35,.82,1.),l);
+    col=mix(col,vec3(.8,.95,1.),beam);
+    float a=t.a*clamp((.7+.55*l)*sc*fl+beam*.5,0.,1.4)*smoothstep(0.,.012,vUv.y);
+    gl_FragColor=vec4(col*a,a);}`});
+  const mesh=new T.Mesh(new T.PlaneGeometry(W,H),mat);mesh.position.set(x,gY+1.02+H/2,z+.02);mesh.renderOrder=5;add(mesh);
+  editTarget('hologram.role',mesh);
+  let k=0,last=0;
+  PRE.push(()=>{const now=performance.now();U.uT.value=now/1000;U.uG.value=Math.max(0,U.uG.value-DT*.05);
+    if(now-last>1000){last=now;k=(k+1)%3;U.map.value=texs[k];U.uG.value=1;}});   // one photo per second, with a glitch burst between them
 })();
-
-
-
-const eTx=ctex(2680,980,(g0,w0,h0)=>{const g=g0,w=w0/2,h=h0/2;g.scale(2,2);
-  g.fillStyle='#f6f3ec';g.fillRect(0,0,w,h);g.fillStyle='#15130f';g.textAlign='left';g.textBaseline='top';
-  // parts = [[text,isHighlight],...]: only the highlighted phrase is bold dark blue on a soft marker band, the rest is plain dark text
-  const hl='#0a2270',dkc='#050403',mk='rgba(60,110,230,.16)';
-  const wr=(parts,px,py,mw,lh,fs,dry)=>{const jp=/[\u3000-\u9fff]/.test(parts.map(q=>q[0]).join(''));
-    const fn=h=>'700 '+fs+'px sans-serif';
-    const tk=[];parts.forEach(([t,h])=>{(jp?t.split(''):t.split(' ').filter(Boolean)).forEach(k=>tk.push({k,h}));});
-    g.font=fn(0);const sp=jp?0:g.measureText(' ').width;
-    let ln=[],lw=0;const lines=[];
-    tk.forEach(o=>{g.font=fn(o.h);const w1=g.measureText(o.k).width;if(ln.length&&lw+sp+w1>mw){lines.push(ln);ln=[];lw=0;}lw+=(ln.length?sp:0)+w1;o.w=w1;ln.push(o);});
-    if(ln.length)lines.push(ln);
-    if(dry)return py+lines.length*lh;
-    lines.forEach(L=>{let x=px;L.forEach((o,i)=>{if(i)x+=sp;if(o.h){g.fillStyle=mk;g.fillRect(x-(jp?0:sp/2),py+fs*.06,o.w+(jp?0:sp),fs*1.08);}g.font=fn(o.h);g.fillStyle=o.h?hl:dkc;g.fillText(o.k,x,py);x+=o.w;});py+=lh;});
-    return py;};
-  const fitWr=(parts,px,mw,k)=>{let fs=34;wr(parts,px,46,mw,fs*k,fs);};   // biggest size that fits the label
-  fitWr([["人が死ぬのは、体が止まった時ではなく、",0],["成長を止めた時です。",1],["私はいつも新しいやり方や新しい技術を学びたいと思っています。自分を常に学ぶ者だと思い、技を磨いて、どんどん強くなっていきます。",0]],50,600,1.38);
-  fitWr([["People die not when their body fails but when ",0],["they stop growing.",1],[" I always want to learn new ways of doing things and new technologies. I always see myself as a learner, getting stronger and stronger at my craft.",0]],710,580,1.3);
-});
-eTx.wrapS=eTx.wrapT=T.ClampToEdgeWrapping;eTx.encoding=T.sRGBEncoding;
-const eSign=(function(){   // dance arcade machine behind the stage, the text sits on its marquee
-  const mx=EX,mz=-9.9,yb=F+.02;
-  const dk=std({color:0x2a1030,roughness:.6}),rd=std({color:0x8a1838,roughness:.5}),bl=std({color:0x07070b,roughness:.3});
-  const bx=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);add(o);return o;};
-  bx(2.8,1.15,.9,mx,yb+.58,mz,dk);bx(2.6,.1,.65,mx,yb+1.2,mz+.5,rd);bx(2.5,1.25,.4,mx,yb+1.95,mz-.1,bl);
-  const sc=ctex(512,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#3a1060');gr.addColorStop(1,'#0a5a8a');g.fillStyle=gr;g.fillRect(0,0,w,h);[90,180,260,350,430].forEach((x,i)=>{g.fillStyle=['#f5c518','#ff5ca8','#5ce1ff','#ffffff','#9cff6a'][i];g.fillRect(x-14,110,28,90);g.beginPath();g.arc(x,92,17,0,7);g.fill();});});
-  const scr=new T.Mesh(new T.PlaneGeometry(2.25,1.1),new T.MeshBasicMaterial({map:sc,toneMapped:false}));scr.position.set(mx,yb+1.95,mz+.11);add(scr);
-  const mq=new T.Group();mq.position.set(mx,yb+3.1,mz+.05);mq.rotation.x=-.18;add(mq);
-  const slab=new T.Mesh(new T.BoxGeometry(3.3,1.2,.2),dk);mq.add(slab);
-  const face=new T.Mesh(new T.PlaneGeometry(3.15,3.15*980/2680),new T.MeshBasicMaterial({map:eTx,toneMapped:false}));face.position.z=.105;mq.add(face);
-  [[0,.62,3.4,.07],[0,-.62,3.4,.07]].forEach(([x,y,w,h])=>{const m=new T.MeshBasicMaterial({color:0xff4fd8,toneMapped:false});const n=new T.Mesh(new T.BoxGeometry(w,h,.08),m);n.position.set(x,y,.1);mq.add(n);eBulbs.push(m);});
-  [-1,1].forEach(sd=>{const m=new T.MeshBasicMaterial({color:0x5ce1ff,toneMapped:false});const n=new T.Mesh(new T.BoxGeometry(.07,2.4,.08),m);n.position.set(mx+sd*1.42,yb+1.5,mz+.47);add(n);eBulbs.push(m);});
-  return face;
-})();
-
 
 
 // ---- Guilty Lane (x -24.91): original Game / 3D / UI / VFX / Rendering ----
-const G=mkGame({x:-28.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.mp4',go:true,tj:'',te:'',
+const G=mkGame({id:'guilty',x:-28.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.mp4',go:true,tj:'',te:'',
   T:{d:["簡単な2Dゲームも作れましたが、それでは楽しくありません。だからデザイン担当として、独自の魅力を持つ一人称3Dゲームにしました。","We could have easily built a simple 2D game, but that wouldn't be fun, right? So as the designer in charge I went for a first person 3D game with its own unique charm."],u:["良いデザインはゲームに命を吹き込み、遊んで楽しくします。","Good design makes a game come alive, it makes it fun to play."]},
   hj:'',he:'',
   FB:{'guiltylanetexture.mp4':'guilty3d2.mp4','guiltylaneUInew.mp4':'guiltytitle.mp4','guiltylaneUIshop.mp4':'guiltytitle.mp4','guiltylaneUIpachinko.mp4':'guiltytitle.mp4','guiltylanerendering.mp4':'guiltylanevisuals.mp4'},
@@ -1105,12 +1101,12 @@ const G=mkGame({x:-28.91,fy:F+3.2,vw:3.6,vh:2.025,m:.1,src:'guiltylanegameplay.m
         "A simple 2D game would be easy, but not fun, right? So as the designer I chose a first person 3D game with its own charm, because I love beautiful things. In a team, I want to link design and programming."]
 }});
 
-// ---- Squid simulator (x -56.91): Game / Idea / Shader / Sculpting / WebGL. Clips in assets/clips/squid/: squid.mp4, squidreal.mp4, squidshader.mp4 (squidsculpt.mp4 and squidwebgl.mp4 optional, fall back to the first two) ----
-const Q=mkGame({x:-60.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squid.mp4',go:true,tj:'',te:'',
+// ---- Squid simulator (x -56.91): Game / Idea / Shader / Sculpting / WebGL. The real Bigfin Reef Squid video is squidreal.mp4 in assets/clips/squid_simulator/ (optimized, no audio); the other clips (squid.mp4, squidshader.mp4, squidsculpt.mp4, squidwebgl.mp4) are optional and fall back if missing ----
+const Q=mkGame({id:'squid',x:-60.91,fy:F+3.2,vw:3.3,vh:1.856,src:'squidreal.mp4',go:true,tj:'',te:'',
   hj:'',he:'',
   T:{d:["世界で一番のゲームデザイナーは神であり、私たちはその作品をまねることしかできません。","The best game designer in the world is God, we can only copy his work."],u:["テクニカルアーティストとして、シェーダーについて本当に幅広いスキルを学びました。","As a technical artist I learned a huge variety of skills when it comes to shaders."],e:["私は最高の3Dモデラーだとは言いませんが、チームを助けるには十分な力があります。","I don't claim to be the best 3D modeler but I know enough to help out the team."],v:["失敗から学べるので、これがこれからより良いゲームを作る助けになります。","You learn from mistakes, this helps you make better games in the future."]},
   FB:{'squidsculpt.mp4':'squid.mp4','squidwebgl.mp4':'squidshader.mp4'},
-  BTN:[{n:'Game',c:0x2ecc55,v:'squid.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'squidsculpt.mp4',k:'e'},{n:'VFX',c:0xb44cff,v:'squidshader.mp4',k:'u'},{n:'Rendering',c:0xf03a2e,v:'squidwebgl.mp4',k:'v'}],
+  BTN:[{n:'Game',c:0x2ecc55,v:'squidreal.mp4',k:'g'},{n:'3D',c:0x2f7de8,v:'squidsculpt.mp4',k:'e'},{n:'VFX',c:0xb44cff,v:'squidshader.mp4',k:'u'},{n:'Rendering',c:0xf03a2e,v:'squidwebgl.mp4',k:'v'}],
   META:{g:['いかいかす','Squid Simulator','Unity','Unity'],e:['3Dモデル','3D','Blender','Blender'],u:['VFX','VFX','Shader Graph / HLSL','Shader Graph / HLSL'],v:['レンダリング','Rendering','Unity / HLSL','Unity / HLSL']},
   TXT:{
     g:["リアルなイカの動画を遊べるUnityゲームにする挑戦として作りました。光や水、動きを研究して再現しました。目的は、完璧なゲームではなく新しいことを学ぶことでした。絵画をクリックすると、ゲームをプレイできます。",
@@ -1211,12 +1207,13 @@ let plaqueMesh=museumCard(
   skJP,
   '','',
   skEN,
-  1.15
+  1.15,'','','','','',false,false,1,'plaque.skeleton'
 );
 plaqueMesh.userData.fit([[skJP,skEN,'','','','']],F+2.6);
 
 const lHit=plane(6.6,4.9,-12,F+2.35,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
 const bioHit=plane(BIO.W+.15,BIO.H+.15,BIO.x,BIO.base+BIO.H/2,-5.82,0,BIO.rot,new T.MeshBasicMaterial({visible:false}));
+function syncBioUi(){bioHit.position.set(BIO.x,bioHit.position.y,BIO.z+.03);bioHit.rotation.y=BIO.rot;bioFrame();}   // ?edit moved the bio stand: keep its click plane and zoom camera in sync
 const rHit=plane(3.4,2.2,12,F+2.6,-5.9,0,0,new T.MeshBasicMaterial({visible:false}));
 
 
@@ -1350,10 +1347,12 @@ const BR=[[0,12,Y,-1.6,0,-.02],[.3,8.5,Y,-1.7,.22,0],[.7,4.0,Y,-1.8,.18,0],[1,0,
 const BL=[[0,-12,Y,-.5,0,0],[.3,-8.5,Y,-.9,-.22,0],[.7,-4.0,Y,-1.4,-.18,0],[1,0,YC,-1.9,0,-.02]];
 const OUT=[[0,0,YC,-1.9,0,-.02],[.07,0,Y,-1.7,PI,0],[.261,0,Y,5.6,PI,0],[.392,0,Y,9.8,PI,0],[.533,0,1.75,14.3,PI,.05],[.93,0,1.73,23.4,PI,.1],[1,0,1.73,23.4,0,.1]];
 // ---- ONE recipe for the plaque zoom (left / center / right): camera + Kobaton walk up to the plaque ----
-const PAINT={x:XN+QXS-.4,z:QZ+1.0,bx:XN+QXS-.9,bz:QZ+2.4};PAINT.yaw=Math.atan2(XN+QXS-PAINT.x,QZ-PAINT.z);   // painter's spot at the easel and the spot he steps back to
 const ZREST={l:[-12,Y,-.5,0,0],s:[-20,Y,-.5,0,0],m:[-28,Y,-.5,0,0],d:[DX,Y,-1.8,0,0],g:[-44,Y,-.5,0,0],e:[EX,Y,-1.8,0,0],q:[-60,Y,-.5,0,0],c:[0,YC,-1.9,0,-.02],r:[12,Y,-1.6,0,-.02]};      // camera rest pose per spot [x,y,z,yaw,pitch]
-const KREST={l:[-13.8,-3.9,2.35],s:[PAINT.x,PAINT.z,PAINT.yaw],m:[-29.8,-3.9,2.73],d:[DX+.55,DZ+.9,-2.2],g:[-45.8,-3.9,2.73],e:[EX,EZ,0],q:[-61.8,-3.9,2.73],c:[-2.20,-4.9,2.35],r:[10.1,-3.9,2.35]};     // Kobaton rest spot per spot [x,z,yaw]
-const ZPLAQUE={q:Q.plaque.position.x,g:M.plaque.position.x,m:G.plaque.position.x,s:SX,l:vidPlaqueMesh.position.x,c:BIO.x,r:plaqueMesh.position.x}; // read from the real plaques
+const KREST={l:[-13.8,-3.9,2.35],s:[XN+1.6,-3.4,PI],m:[-29.8,-3.9,2.73],d:[DX+1.6,-3.4,PI],g:[-45.8,-3.9,2.73],e:[EX+1.6,-3.4,PI],q:[-61.8,-3.9,2.73],c:[-2.20,-4.9,2.35],r:[10.1,-3.9,2.35]};     // Kobaton rest spot per spot [x,z,yaw] (the section spots stay in the hall, next to their stand)
+const KREST0=JSON.parse(JSON.stringify(KREST));   // code defaults, kept for the editor's Reset
+Object.keys(KREST).filter(k=>k!=='s').forEach(k=>{const v=layoutEntry('kobaton.rest.'+k);if(v&&v.position){KREST[k][0]=v.position[0];KREST[k][1]=v.position[2];if(v.rotation)KREST[k][2]=v.rotation[1];}});   // layout.json overrides, before the paths copy these values
+const wx=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new T.Vector3()).x;};
+const ZPLAQUE={q:wx(Q.plaque),g:wx(M.plaque),m:wx(G.plaque),s:wx(SEC.s),d:wx(SEC.d),e:wx(SEC.e),l:wx(vidPlaqueMesh),c:BIO.x,r:wx(plaqueMesh)}; // read from the real plaques (world x: a plaque face lives inside its editable group)
 const KOFF=1.1,KZ=-5.2,KYAW=Math.atan2(KOFF,-5.94-KZ);  // he stands KOFF to the LEFT of the plaque centre, facing it
 function zoomPair(s,zc0,zk0){
   const px=ZPLAQUE[s],rest=ZREST[s],kr=KREST[s],zc=zc0||[px,F+2.85,-2.7,0,-.25],zk=zk0||[px-KOFF,KZ,KYAW];
@@ -1362,7 +1361,7 @@ function zoomPair(s,zc0,zk0){
   go.d=back.d=1600;
   return [go,back];
 }
-const [LP,BLP]=zoomPair('l',[-11.8,F+2.2,-2.85,0,.21],[-13.7,-5.3,2.45]),[CP,BCP]=zoomPair('c',[0.69,F+1.80,-3.82,-.38,0],[-0.3,-4.3,1.8]),[RP,BRP]=zoomPair('r'),[MP,BMP]=zoomPair('m',[-27.8,F+2.3,-2.85,0,.23],[-29.7,-5.3,2.45]),[GP,BGP]=zoomPair('g',[-43.8,F+2.2,-2.85,0,.21],[-45.7,-5.3,2.45]),[QP,BQP]=zoomPair('q',[-59.8,F+2.2,-2.85,0,.21],[-61.7,-5.3,2.45]),[SP,BSP]=zoomPair('s',[XN-.35,F+1.55,-4.3,0,0],[PAINT.x,PAINT.z,PAINT.yaw]);
+const [LP,BLP]=zoomPair('l',[ZPLAQUE.l-2.1,F+2.2,-2.85,0,.21],[ZPLAQUE.l-4,-5.3,2.45]),[CP,BCP]=zoomPair('c',[0.69,F+1.80,-3.82,-.38,0],[-0.3,-4.3,1.8]),[RP,BRP]=zoomPair('r'),[MP,BMP]=zoomPair('m',[ZPLAQUE.m-2.1,F+2.3,-2.85,0,.23],[ZPLAQUE.m-4,-5.3,2.45]),[GP,BGP]=zoomPair('g',[ZPLAQUE.g-2.1,F+2.2,-2.85,0,.21],[ZPLAQUE.g-4,-5.3,2.45]),[QP,BQP]=zoomPair('q',[ZPLAQUE.q-2.1,F+2.2,-2.85,0,.21],[ZPLAQUE.q-4,-5.3,2.45]),[SP,BSP]=zoomPair('s',[ZPLAQUE.s,F+1.9,-1.6,0,0],[ZPLAQUE.s+2.2,-5.6,PI]),[DP,BDP]=zoomPair('d',[DX,F+1.9,-1.6,0,0],[DX+2.2,-5.6,PI]),[EP,BEP]=zoomPair('e',[EX,F+1.9,-1.6,0,0],[EX+2.2,-5.6,PI]);
 function bioFrame(){   // zoom camera looks straight at the plaque, far enough back to show all of it (also on narrow windows); Kobaton keeps his spot next to the camera
   if(typeof bioPlaqueMesh==='undefined'||!bioPlaqueMesh||!CP||!BCP)return;
   const h=bioPlaqueMesh.geometry.parameters.height,cy=BIO.base+h/2,tv=Math.tan(32.5*PI/180),asp=Math.max(.3,cam.aspect||1.78);
@@ -1381,25 +1380,37 @@ function bioAfterFit(){   // runs once the plaque text has been measured
 const hop=(a,b,v)=>{const k=[[0,...ZREST[a]],[1,...ZREST[b]]];k.kp=[[0,...KREST[a]],...(v?[[.5,...v]]:[]),[1,...KREST[b]]];k.d=2600;return k;};   // v = optional waypoint [x,z,yaw] so Kobaton walks through the recess opening
 ENT.d=3500;OUT.d=3000;ENT.lin=OUT.lin=true;
 bioFrame();
-const paths={o:{c:ENT},c:{r:R,l:L,o:OUT,cp:CP},cp:{c:BCP},r:{c:BR,rp:RP},rp:{r:BRP},l:{c:BL,lp:LP,s:hop('l','s')},lp:{l:BLP},s:{l:hop('s','l'),sp:SP,m:hop('s','m')},sp:{s:BSP},m:{s:hop('m','s'),mp:MP,d:hop('m','d',[DX+2.2,-4.4,PI])},mp:{m:BMP},d:{m:hop('d','m',[DX+2.2,-4.4,PI]),g:hop('d','g',[DX-2.2,-4.4,PI])},g:{d:hop('g','d',[DX-2.2,-4.4,PI]),gp:GP,e:hop('g','e',[EX+2.2,-4.4,PI])},gp:{g:BGP},e:{g:hop('e','g',[EX+2.2,-4.4,PI]),q:hop('e','q',[EX-2.2,-4.4,PI])},q:{e:hop('q','e',[EX-2.2,-4.4,PI]),qp:QP},qp:{q:BQP}};
+const paths={o:{c:ENT},c:{r:R,l:L,o:OUT,cp:CP},cp:{c:BCP},r:{c:BR,rp:RP},rp:{r:BRP},l:{c:BL,lp:LP,s:hop('l','s')},lp:{l:BLP},s:{l:hop('s','l'),sp:SP,m:hop('s','m')},sp:{s:BSP},m:{s:hop('m','s'),mp:MP,d:hop('m','d',[DX+2.2,-4.4,PI])},mp:{m:BMP},d:{m:hop('d','m',[DX+2.2,-4.4,PI]),g:hop('d','g',[DX-2.2,-4.4,PI]),dp:DP},dp:{d:BDP},g:{d:hop('g','d',[DX-2.2,-4.4,PI]),gp:GP,e:hop('g','e',[EX+2.2,-4.4,PI])},gp:{g:BGP},e:{g:hop('e','g',[EX+2.2,-4.4,PI]),q:hop('e','q',[EX-2.2,-4.4,PI]),ep:EP},ep:{e:BEP},q:{e:hop('q','e',[EX-2.2,-4.4,PI]),qp:QP},qp:{q:BQP}};
 let st='o',mv=null;
 const ray=new T.Raycaster(),ptr=new T.Vector2();
 
 function floorY(x,z){
   {const dx=Math.abs(x),dz=Math.abs(z+6.8);if(dx<1.50&&dz<1.50)return F+(dx<1.12&&dz<1.12?(dx<.48&&dz<.48?.47:.29):.24);if(z<-5.99&&z>=-10.19&&dx<=3.6+3.0*(1-(-5.99-z)/4.2))return F;if(z<-10.59&&z>=-16.59&&dx<=4.2)return F;if(dx<=6.6&&z>=-5.99&&z<=-.5)return F;}   // intro bay + platform + dark red room
 
-  if(Math.hypot(x-EX,z-EZ)<=DR)return F+.02+DH;   // dance stage
   if(x>=-66&&x<=24&&z>=-6&&z<=5)return F+.02;   // interior wood floor plane (hall runs x -66 ... 24)
   if(((x>=-41.9&&x<=-30.2)||(x>=-57.9&&x<=-46.2))&&z>=-12&&z<-6)return F+.02;   // marble floor of the golem room and the dance room
+  if(x>=-57.85&&x<=4.2&&z>=-16.59&&z<=-12)return F+.02;   // long red room behind them
+  if(x>=-4.2&&x<=4.2&&z>=-12&&z<=-10.59)return F+.02;     // the red room in front of it
   if((Math.abs(x)<=13.8&&z<=9.8)||((x<-13.8&&x>=-68)||(x>13.8&&x<=26))&&z<=5.6)return F;          // building base / lobby
   if(Math.abs(x)<=12.6&&z>9.8&&z<=14.3){for(let i=4;i>=0;i--)if(z<=9.8+.9*(5-i))return .2*(i+1);}
   if(Math.abs(x)<=17&&z>14.3&&z<=58)return .03;   // pavement plane
   return 0;
 }
+// ?edit: handles on Kobaton's rest spots ('s' is the statue-room spot). Drag one, then Export layout.json.
+if(EDIT)Object.keys(KREST).filter(k=>k!=='s').forEach(k=>{const p=KREST[k],m=new T.Mesh(new T.SphereGeometry(.09,12,8),new T.MeshBasicMaterial({color:0x35e0ff,depthTest:false,toneMapped:false}));m.renderOrder=30;m.position.set(p[0],floorY(p[0],p[1])+.12,p[1]);scene.add(m);
+  editTarget('kobaton.rest.'+k,m,{noLayout:true,def:{position:[KREST0[k][0],m.position.y,KREST0[k][1]],rotation:[0,KREST0[k][2],0],scale:[1,1,1]},
+    apply:v=>{if(v.position){p[0]=v.position[0];p[1]=v.position[2];m.position.set(p[0],floorY(p[0],p[1])+.12,p[1]);}if(v.rotation)p[2]=v.rotation[1];},
+    read:()=>({position:[p[0],m.position.y,p[1]],rotation:[0,p[2],0],scale:[1,1,1]})});});
+const KSTART=[1.6,19.0,-0.35],KSTART0=KSTART.slice();   // Kobaton waits out here before walking in
+{const v=layoutEntry('kobaton.start');if(v&&v.position){KSTART[0]=v.position[0];KSTART[1]=v.position[2];if(v.rotation)KSTART[2]=v.rotation[1];}}
+if(EDIT){const m=new T.Mesh(new T.SphereGeometry(.09,12,8),new T.MeshBasicMaterial({color:0x6aff8a,depthTest:false,toneMapped:false}));m.renderOrder=30;m.position.set(KSTART[0],floorY(KSTART[0],KSTART[1])+.12,KSTART[1]);scene.add(m);
+  editTarget('kobaton.start',m,{noLayout:true,def:{position:[KSTART0[0],m.position.y,KSTART0[1]],rotation:[0,KSTART0[2],0],scale:[1,1,1]},
+    apply:v=>{if(v.position){KSTART[0]=v.position[0];KSTART[1]=v.position[2];m.position.set(KSTART[0],floorY(KSTART[0],KSTART[1])+.12,KSTART[1]);}if(v.rotation)KSTART[2]=v.rotation[1];},
+    read:()=>({position:[KSTART[0],m.position.y,KSTART[1]],rotation:[0,KSTART[2],0],scale:[1,1,1]})});}
 
 // Kobaton waypoint paths [t, x, z, endYaw] — starts to the right looking directly at camera, then walks in
-ENT.kp=[[0,1.6,19.0,-0.35],[.45,0,11.5,PI],[.72,0,5.2,PI],[1,...KREST.c]];
-OUT.kp=[[0,...KREST.c],[.08,0,2.2,0],[.26,0,8.2,0],[.39,0,12.5,0],[.53,0,17.2,0],[.93,1.6,19.0,-0.35],[1,1.6,19.0,-0.35]];
+ENT.kp=[[0,...KSTART],[.45,0,11.5,PI],[.72,0,5.2,PI],[1,...KREST.c]];
+OUT.kp=[[0,...KREST.c],[.08,0,2.2,0],[.26,0,8.2,0],[.39,0,12.5,0],[.53,0,17.2,0],[.93,...KSTART],[1,...KSTART]];
 R.kp=[[0,...KREST.c],[1,...KREST.r]];
 BR.kp=[[0,...KREST.r],[1,...KREST.c]];
 L.kp=[[0,...KREST.c],[1,...KREST.l]];
@@ -1452,11 +1463,11 @@ function tick(now){
   ren.render(scene,cam);
   if(u<1)requestAnimationFrame(tick);
   else{
-    const _sk=mv.k.still,_kl=kLeanT;st=mv.to;if(st==='d')GOLEM.target=0;if(st==='lp'||st==='rp'||st==='c'||st==='cp'||st==='gp'||st==='mp'||st==='sp'||st==='l'||st==='r'||st==='m'||st==='g'||st==='s'||st==='q'||st==='qp')kLeanT=st==='sp'?-.2:st==='s'?-.45:-.6;
+    const _sk=mv.k.still,_kl=kLeanT;st=mv.to;if(st==='lp'||st==='rp'||st==='c'||st==='cp'||st==='gp'||st==='mp'||st==='sp'||st==='dp'||st==='ep'||st==='l'||st==='r'||st==='m'||st==='g'||st==='s'||st==='q'||st==='qp')kLeanT=st==='sp'?-.2:st==='s'?-.45:-.6;
     if(_sk)kLeanT=_kl;
     if(mv.k.kp)kTargetYaw=mv.k.kp[mv.k.kp.length-1][3];
     mv=null;updateNav();
-    kLegs[0].rotation.x=kLegs[1].rotation.x=kPivot.rotation.z=kPivot.position.y=0;if(st!=='d'&&typeof kWings!=='undefined'){kWings[0].rotation.z=.2;kWings[1].rotation.z=-.2;}
+    kLegs[0].rotation.x=kLegs[1].rotation.x=kPivot.rotation.z=kPivot.position.y=0;if(typeof kWings!=='undefined'){kWings[0].rotation.z=.2;kWings[1].rotation.z=-.2;}
     ren.render(scene,cam);
   }
 }
@@ -1500,72 +1511,19 @@ const DBG=(function(){
     n=0;sum=0;worst=0;t0=now;};
 })();
 
-// Kobaton dances on the stage while the camera rests at the dance spot (simple loop: bounce, flap, sway, side turns, a spin every 16 beats)
-function dance(now){   // breakdance: toprock, windmill on the back, headspin
-  const t=now/1000,ph=(t%14)/14,b=t*2.1333;let y=0,rx=0,rz=0,yaw=0,leg=0,wing=.4;
-  if(ph<.36){const sw=Math.sin(PI*b);yaw=Math.sin(PI*b*.5)*.6;y=Math.abs(sw)*.12;rz=sw*.2;leg=sw*.8;wing=.4+.5*(.5+.5*Math.sin(PI*2*b));}
-  else if(ph<.68){const u=(ph-.36)/.32,e=Math.min(1,u*8,(1-u)*8);rx=-1.45*e;y=.32*e;yaw=(t*7)%(PI*2)*e;leg=Math.sin(t*9)*.9*e;wing=1.1;}
-  else{const u=(ph-.68)/.32,e=Math.min(1,u*8,(1-u)*8);rx=PI*e;y=1.08*e;yaw=(t*10)%(PI*2)*e;leg=Math.sin(t*7)*.5*e;wing=.9;}
-  kPivot.rotation.order='YXZ';kPivot.rotation.set(rx,yaw,rz);kTargetYaw=yaw;kPivot.position.y=y;
-  kLegs[0].rotation.x=leg;kLegs[1].rotation.x=-leg;
-  kWings[0].rotation.z=.2+wing;kWings[1].rotation.z=-(.2+wing);
-  headG.rotation.x=.1*Math.sin(PI*2*b);headG.rotation.z=0;kTail.rotation.y=Math.sin(PI*2*b)*.5;
-}
-// ---- PAINTER: Kobaton paints on the easel, steps back, wonders what to paint (question mark), then paints again ----
-const PBR=new T.Group();   // the brush
-(function(){const wd=new T.MeshStandardMaterial({color:0x8a5a2b,roughness:.7}),mt=new T.MeshStandardMaterial({color:0xb8b8c0,metalness:.6,roughness:.4}),pt=new T.MeshStandardMaterial({color:0xa3281c,roughness:.5});
-  const h=new T.Mesh(new T.CylinderGeometry(.014,.022,.9,8),wd);h.position.y=.45;PBR.add(h);
-  const f=new T.Mesh(new T.CylinderGeometry(.03,.026,.12,8),mt);f.position.y=.96;PBR.add(f);
-  const b=new T.Mesh(new T.ConeGeometry(.03,.16,8),pt);b.position.y=1.1;PBR.add(b);
-  PBR.visible=false;add(PBR);})();
-const QMK=(function(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='900 108px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.strokeStyle='#1a1a1a';g.lineJoin='round';g.strokeText('?',64,70);g.fillStyle='#ffd23a';g.fillText('?',64,70);
-  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sp=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));sp.scale.set(.55,.55,1);sp.visible=false;add(sp);return sp;})();
-const sm3=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u);};
-const PAINT_T=11000;
-function paintPhase(now){   // 0..1 within the cycle -> {k: 0 at the easel .. 1 stepped back, mode}
-  const u=(now%PAINT_T)/PAINT_T;let k=0,mode='paint';
-  if(u<.34){k=0;mode='paint';}else if(u<.46){k=sm3((u-.34)/.12);mode='back';}else if(u<.76){k=1;mode='think';}else if(u<.88){k=1-sm3((u-.76)/.12);mode='fwd';}else{k=0;mode='paint';}
-  return{k,mode};
-}
-const _pv=new T.Vector3(),_pd=new T.Vector3(),_py=new T.Vector3(0,1,0);
-function paintK(now){
-  const{k,mode}=paintPhase(now),t=now*.001,p=kobaton.position;{const u=(now%PAINT_T)/PAINT_T;qDraw(u<.34?u/.34:1);}
-  const tx=PAINT.x+(PAINT.bx-PAINT.x)*k,tz=PAINT.z+(PAINT.bz-PAINT.z)*k,f=1-Math.pow(.9,DT);
-  p.x+=(tx-p.x)*f;p.z+=(tz-p.z)*f;p.y=floorY(p.x,p.z);
-  kShadow.position.y=.02;
-  kTargetYaw=Math.atan2(XN+QXS-p.x,QZ-p.z)+(mode==='think'?.35*Math.sin(t*1.3):0);turnStep(.12);
-  const walkAnim=mode==='back'||mode==='fwd';
-  kLegs[0].rotation.x=walkAnim?Math.sin(t*11)*.55:0;kLegs[1].rotation.x=-kLegs[0].rotation.x;
-  kPivot.position.y=walkAnim?Math.abs(Math.sin(t*11))*.03:0;
-  kLeanT=mode==='paint'?-.3:mode==='think'?.1:-.1;
-  headG.rotation.z=mode==='think'?.28*Math.sin(t*1.6):0;
-  const fl=mode==='paint'?.2+.12*Math.sin(t*7):.16;kWings[0].rotation.z=fl;kWings[1].rotation.z=-fl;
-  kTail.rotation.y=mode==='paint'?Math.sin(t*5)*.18:Math.sin(t*2)*.06;
-  // brush: base at his wing, tip on the canvas while painting, hanging low while he thinks
-  const c=Math.cos(kPivot.rotation.y),s=Math.sin(kPivot.rotation.y);
-  let best=null;[-1,1].forEach(sd=>{const ox=sd*.36,oz=.2;_pv.set(p.x+ox*c+oz*s,p.y+.82,p.z-ox*s+oz*c);const dd=Math.hypot(_pv.x-(XN+QXS),_pv.z-QZ);if(!best||dd<best.d)best={d:dd,v:_pv.clone()};});
-  const B=best.v,L=1.15;
-  if(mode==='paint'){const q=now*.001,ty=CVY+(278-qTip[1])/556*CVH,txx=SX+QXS+(qTip[0]-512)/1024*CVW;
-    _pd.set(txx,F+.02+ty-(F+.02)+0,QZ-.01-.1*(ty-CVY)).sub(B);}
-  else _pd.set(Math.sin(kPivot.rotation.y)*.45,-.55,Math.cos(kPivot.rotation.y)*.45);
-  const dl=_pd.length();if(dl>L||mode!=='paint')_pd.setLength(L*(mode==='paint'?1:.8));
-  PBR.position.copy(B);PBR.quaternion.setFromUnitVectors(_py,_pd.clone().normalize());
-  // ? above his head while he thinks
-  QMK.visible=mode==='think';if(QMK.visible)QMK.position.set(p.x,p.y+1.65+.06*Math.sin(t*4),p.z);
-  PBR.visible=true;
-}
 (function idle(now){
   perf(now);vidGate(now);if(DBG)DBG(now);
-  if(mv||!(st==='s'||st==='sp')){PBR.visible=false;QMK.visible=false;}
   if(!mv&&kobaton.visible){
-    if(st==='d'){const b=now*.001;turnStep(.1);kPivot.position.y=(GOLEM.alive>.5?.7:1.05)+Math.sin(b*5)*.05;kWings[0].rotation.z=.4+Math.sin(b*14)*.6;kWings[1].rotation.z=-(.4+Math.sin(b*14)*.6);kLegs[0].rotation.x=kLegs[1].rotation.x=.3;}
-    else if(st==='e')dance(now);else if(kPivot.rotation.x||kPivot.rotation.z){kPivot.rotation.x=0;kPivot.rotation.z=0;}else if(st==='s'||st==='sp')paintK(now);else{
-    turnStep(.1);
-    const s=Math.sin(now*.0032);
-    kPivot.position.y=Math.abs(s)*.022;
-    if(st==='o'){kLeanT=Math.sin(now*.0018)*.08;headG.rotation.z=Math.sin(now*.0014)*.06;}
-    kWings[0].rotation.z=.15+Math.sin(now*.0038)*.09;kWings[1].rotation.z=-.15-Math.sin(now*.0038)*.09;
-    kTail.rotation.y=Math.sin(now*.0045)*.10;}
+    const fy=floorY(kobaton.position.x,kobaton.position.z)+.05;   // always sit on the floor, whatever state we came from
+    kobaton.position.y+=(fy-kobaton.position.y)*(1-Math.pow(.8,DT));
+    kShadow.position.y=.02;
+    if(kPivot.rotation.x||kPivot.rotation.z){kPivot.rotation.x=0;kPivot.rotation.z=0;}else{
+      turnStep(.1);
+      const s=Math.sin(now*.0032);
+      kPivot.position.y=Math.abs(s)*.012;
+      if(st==='o'){kLeanT=Math.sin(now*.0018)*.08;headG.rotation.z=Math.sin(now*.0014)*.06;}
+      kWings[0].rotation.z=.15+Math.sin(now*.0038)*.09;kWings[1].rotation.z=-.15-Math.sin(now*.0038)*.09;
+      kTail.rotation.y=Math.sin(now*.0045)*.10;}
     ren.render(scene,cam);
   }
   requestAnimationFrame(idle);
@@ -1630,12 +1588,12 @@ const NAV_MAP={
   l:{l:'s',r:'c',z:'lp'},
   s:{l:'m',r:'l',z:'sp'},
   m:{l:'d',r:'s',z:'mp'},
-  d:{l:'g',r:'m'},
+  d:{l:'g',r:'m',z:'dp'},
   g:{l:'e',r:'d',z:'gp'},
-  e:{l:'q',r:'g'},
+  e:{l:'q',r:'g',z:'ep'},
   q:{r:'e',z:'qp'},
   r:{l:'c',z:'rp'},
-  cp:{b:'c'},lp:{b:'l'},sp:{b:'s'},mp:{b:'m'},gp:{b:'g'},qp:{b:'q'},rp:{b:'r'}
+  cp:{b:'c'},lp:{b:'l'},sp:{b:'s'},mp:{b:'m'},gp:{b:'g'},qp:{b:'q'},rp:{b:'r'},dp:{b:'d'},ep:{b:'e'}
 };
 const _pv3=new T.Vector3();
 function placeArr(el,wx,wy,wz){
@@ -1647,15 +1605,16 @@ function placeArr(el,wx,wy,wz){
 }
 const ZOOM_PT={
   c:[0.62,F+1.80,-5.50],
-  l:[-10.85,F+2.75,-5.85],
-  s:[SX-0.95,F+1.55,-6.30],
-  m:[-26.85,F+2.75,-5.85],
-  g:[-42.85,F+2.75,-5.85],
-  q:[-58.85,F+2.75,-5.85],
-  r:[10.45,F+2.60,-5.85]
+  l:[ZPLAQUE.l,F-0.15,-5.85],
+  s:[ZPLAQUE.s,F-0.15,-4.5],
+  m:[ZPLAQUE.m,F-0.15,-5.85],
+  d:[ZPLAQUE.d,F-0.15,-4.5],
+  g:[ZPLAQUE.g,F-0.15,-5.85],
+  e:[ZPLAQUE.e,F-0.15,-4.5],
+  q:[ZPLAQUE.q,F-0.15,-5.85],
+  r:[ZPLAQUE.r,F-0.15,-5.85]
 };
-// Slim round-capped arrow (Apple SF Symbols "arrow.up" form): shaft + open head, built from three round-capped strokes that merge into one glass shape.
-// H = arrow length, t = stroke thickness, tilt = slight human angle in degrees (0 = exact axis).
+// Sharp museum-signage arrow: flat shaft + angular head, no rounded caps (H = length, t = shaft thickness, tilt = slight human angle in degrees).
 const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything to the real button size
   'nav-l':   {H:100,t:27,tilt:0},    // sideways move: straight
   'nav-r':   {H:100,t:27,tilt:0},
@@ -1664,29 +1623,27 @@ const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything t
   'nav-play':{H:90,t:27,tilt:-9},
   'nav-btns':{H:78,t:23,tilt:8},
   'nav-tiny':{H:84,t:26,tilt:0},
-  'nav-b':   {H:66,t:23,tilt:0}      // back: short, straight
+  'nav-b':   {H:90,t:27,tilt:0}      // back / zoom out: same size as the zoom arrow
 };
 const ARR_BASE={up:0,right:90,down:180,left:270};
-function arrowCap(p1,p2,r){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],l=Math.hypot(dx,dy),nx=-dy/l*r,ny=dx/l*r,f=v=>v.toFixed(2);
-  return 'M'+f(p1[0]+nx)+' '+f(p1[1]+ny)+'L'+f(p2[0]+nx)+' '+f(p2[1]+ny)+'A'+r+' '+r+' 0 0 0 '+f(p2[0]-nx)+' '+f(p2[1]-ny)+'L'+f(p1[0]-nx)+' '+f(p1[1]-ny)+'A'+r+' '+r+' 0 0 0 '+f(p1[0]+nx)+' '+f(p1[1]+ny)+'Z';}
 let NB=168;   // arrow button size in px, follows the window height (see fitNav)
-function arrowGeo(id,dir,down,ox,oy){   // the four key points of an arrow, rotated, around (ox,oy)
-  const c=ARR_CFG[id]||{H:90,t:14,tilt:0},k=NB/168,H=c.H*k,w=H*.37;
+function arrowGeo(id,dir,down,ox,oy,size){   // the key points of an arrow, rotated around (ox,oy)
+  const c=ARR_CFG[id]||{H:90,t:14,tilt:0},k=(size||NB)/168,H=c.H*k,w=H*.37,hh=c.t*k/2,hb=-H/2+w;
   const tilt=(down&&c.tiltDown!==undefined)?c.tiltDown:(id==='nav-z'&&dir==='up'&&c.tiltUp!==undefined)?c.tiltUp:c.tilt;
   const a=((ARR_BASE[dir]||0)+tilt)*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
   const R=q=>[ox+q[0]*co-q[1]*si,oy+q[0]*si+q[1]*co];
-  return {tip:R([0,-H/2]),tail:R([0,H/2]),wl:R([-w,-H/2+w]),wr:R([w,-H/2+w]),r:c.t*k/2};
+  return {tip:R([0,-H/2]),neckL:R([-hh,hb]),neckR:R([hh,hb]),wl:R([-w,hb]),wr:R([w,hb]),tailL:R([-hh,H/2]),tailR:R([hh,H/2])};
 }
-function arrowPath(id,dir,down){
-  const g=arrowGeo(id,dir,down,NB/2,NB/2);
-  return arrowCap(g.tail,g.tip,g.r)+arrowCap(g.tip,g.wl,g.r)+arrowCap(g.tip,g.wr,g.r);
+function arrowPathFromGeo(g){   // one flat polygon: shaft, then the pointed head
+  const f=q=>q[0].toFixed(2)+' '+q[1].toFixed(2);
+  return 'M'+f(g.tailL)+'L'+f(g.neckL)+'L'+f(g.wl)+'L'+f(g.tip)+'L'+f(g.wr)+'L'+f(g.neckR)+'L'+f(g.tailR)+'Z';
 }
+function arrowPath(id,dir,down){return arrowPathFromGeo(arrowGeo(id,dir,down,NB/2,NB/2));}
 function arrowExt(id,dir){   // real outline of the arrow relative to the middle of its button
-  const g=arrowGeo(id,dir,id==='nav-z'&&dir==='down',0,0),p=[g.tail,g.tip,g.wl,g.wr],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
-  return {minx:Math.min(...xs)-g.r,maxx:Math.max(...xs)+g.r,miny:Math.min(...ys)-g.r,maxy:Math.max(...ys)+g.r};
+  const g=arrowGeo(id,dir,id==='nav-z'&&dir==='down',0,0),p=[g.tip,g.neckL,g.neckR,g.wl,g.wr,g.tailL,g.tailR],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+  return {minx:Math.min(...xs),maxx:Math.max(...xs),miny:Math.min(...ys),maxy:Math.max(...ys)};
 }
 function setArrDir(el,dir){const down=(el.id==='nav-z'&&dir==='down'),key=dir+'|'+(down?1:0);if(el._d===key)return;el._d=key;el.dataset.dir=dir;const d=arrowPath(el.id,dir,down);el.querySelectorAll("path").forEach(p=>p.setAttribute("d",d));el.querySelector(".g").style.clipPath="path('"+d+"')";}
-const ZOOM_DOWN={l:[-12.91,F+.5,-5.85],m:[-28.91,F+.5,-5.85],g:[-44.91,F+.5,-5.85],q:[-60.91,F+.5,-5.85],r:[12.0,F+.5,-5.85]};   // below the artwork, comes from the bottom and points up at the plaque
 const ARR_RIGHT='M3 10h11V5l7 7-7 7v-5H3z',ARR_DOWN='M10 3v11H5l7 7 7-7h-5V3z';
 const PLAY_PT={lp:[-12.91,F+4.75,-5.85],mp:[-28.91,F+4.75,-5.85],gp:[-44.91,F+4.75,-5.85]};
 const BTN_PT={lp:[-12.91,F+0.78,-5.85],mp:[-28.91,F+0.78,-5.85],gp:[-44.91,F+0.78,-5.85],qp:[-60.91,F+0.78,-5.85]};
@@ -1706,38 +1663,42 @@ function bioRect(){   // the plaque's frame on screen, in px
 function placeBioArrow(el){
   const r=bioRect(),g=arrowGeo('nav-z','up',false,0,0),e=arrowExt('nav-z','up'),M=10;
   const c=bioPlaqueMesh.localToWorld(new T.Vector3(0,-bioPlaqueMesh.geometry.parameters.height/2,0)).project(cam);   // bottom middle of the plaque = where the pole is
-  let x=(c.x*.5+.5)*innerWidth-(g.tip[0]+g.tail[0])/2,y=r.y1+16-e.miny;   // middle of the (slightly leaning) arrow on the plaque's centre line, 16 px below the frame
+  let x=(c.x*.5+.5)*innerWidth-(g.tip[0]+(g.tailL[0]+g.tailR[0])/2)/2,y=r.y1+16-e.miny;   // middle of the (slightly leaning) arrow on the plaque's centre line, 16 px below the frame
   x=Math.max(NB/2+M,Math.min(innerWidth-NB/2-M,x));y=Math.min(innerHeight-NB/2-M,y);
   el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
 }
 function bioNear(cx,cy){const r=bioRect(),mx=innerHeight*.2,my=innerHeight*.12;return cx>r.x0-mx&&cx<r.x1+mx&&cy>r.y0-my&&cy<r.y1+my;}   // a click close to the plaque counts too
 const TINY_SETS={lp:()=>btnHits,mp:()=>G.btnHits,gp:()=>M.btnHits,qp:()=>Q.btnHits};
-function pressSt(i){if(st==='lp')pressBtn(i);else if(st==='mp')G.press(i);else if(st==='gp')M.press(i);else if(st==='qp')Q.press(i);}
+const TINY_COLORS={lp:()=>BTN.map(q=>q.c),mp:()=>G.colors(),gp:()=>M.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
+function pressSt(i){_seenNav.add(st+':tiny:'+i);if(st==='lp')pressBtn(i);else if(st==='mp')G.press(i);else if(st==='gp')M.press(i);else if(st==='qp')Q.press(i);}   // a pressed topic button never shows its arrow again
 const TINY_ACT={lp:()=>seqB?BTN.indexOf(seqB):0,mp:()=>G.active(),gp:()=>M.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
 const _seenNav=new Set();
 const tinyEls=[];
 function updateTiny(){   // a tiny arrow above each button you can press (button centre = left edge of its hit area + .225 for the first, + .155 for the others)
   const hs=(!mv&&TINY_SETS[st])?TINY_SETS[st]():[],sz=Math.round(NB*.3),act=TINY_ACT[st]?TINY_ACT[st]():-1;
   while(tinyEls.length<hs.length){const b=document.createElement('button');b.className='nav-arr nav-tiny';b.type='button';b.setAttribute('aria-label','Show this topic');b.innerHTML='<svg class="sh"><path/></svg><div class="g"></div>';
-    b.addEventListener('click',e=>{e.stopPropagation();_seenNav.add(st+':tiny:'+b._i);pressSt(b._i);updateTiny();});document.getElementById('nav-ui').appendChild(b);tinyEls.push(b);}
+    b.addEventListener('click',e=>{e.stopPropagation();pressSt(b._i);updateTiny();});document.getElementById('nav-ui').appendChild(b);tinyEls.push(b);}
   document.documentElement.style.setProperty('--tb',sz+'px');
-  const o=NB;NB=sz;const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2);NB=o;const d=arrowCap(g.tail,g.tip,g.r)+arrowCap(g.tip,g.wl,g.r)+arrowCap(g.tip,g.wr,g.r);
+  const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2,sz),d=arrowPathFromGeo(g);
   cam.updateMatrixWorld();
   tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
+    const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
     _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.26,p.z-.06).project(cam);
     b.style.left=Math.round((_pv3.x*.5+.5)*innerWidth)+'px';b.style.top=Math.round((-_pv3.y*.5+.5)*innerHeight)+'px';b.style.display='flex';
-    b.querySelectorAll('path').forEach(q=>q.setAttribute('d',d));b.querySelector('.g').style.clipPath="path('"+d+"')";});
+    const gg=b.querySelector('.g');gg.style.clipPath="path('"+d+"')";if(col!==undefined)gg.style.background='#'+col.toString(16).padStart(6,'0');
+    b.querySelectorAll('path').forEach(q=>q.setAttribute('d',d));});
 }
 function updateNav(){
   const m=(!mv&&NAV_MAP[st])||{};
-  ['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(!el)return;const hide=(k==='f'||k==='z')&&_seenNav.has(st+':'+k);if(m[k]&&!hide){el.style.display='flex';el.dataset.to=m[k];}else el.style.display='none';});
-  if(!mv&&ZOOM_PT[st]&&!_seenNav.has(st+':z')){
+  ['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(!el)return;if(m[k]){el.style.display='flex';el.dataset.to=m[k];}else el.style.display='none';});   // main arrows never disappear: only the topic-button arrows do that
+  if(!mv&&ZOOM_PT[st]){
     if(st==='c'){setArrDir(navEl.z,'up');placeBioArrow(navEl.z);}
-    else{const dn=ZOOM_DOWN[st];setArrDir(navEl.z,dn?'up':'right');placeArr(navEl.z,...(dn||ZOOM_PT[st]));}
+    else{setArrDir(navEl.z,'up');placeArr(navEl.z,...ZOOM_PT[st]);}   // from below, pointing up at the plaque
   }
   if(navEl.play)navEl.play.style.display='none';   // no jump-in arrow (click the painting itself)
   if(navEl.btns)navEl.btns.style.display='none';   // the one big arrow over the buttons is gone: every button gets its own tiny arrow
+  if(navEl.b)navEl.b.style.setProperty('--ac', st.endsWith('p') ? '#b4b4b9' : '#ffffff');   // zoom out looks like the zoom arrow, walking back stays white
   updateTiny();
   {const nb=navEl.b;if(nb){if(!mv&&TINY_SETS[st]){nb.style.left='auto';nb.style.right='26px';nb.style.bottom='24px';nb.style.top='auto';}else{nb.style.left='';nb.style.right='';nb.style.bottom='';nb.style.top='';}}}   // return button next to the buttons on the right
 }
@@ -1746,20 +1707,25 @@ function goTo(to){
   vgT=0;vidGate(performance.now());
   const zm=(st.length===2&&st[1]==='p')||(to.length===2&&to[1]==='p');   // zoom into / out of a plaque
   if(!zm)kLeanT=0;
-  GOLEM.target=(st==='d'&&to==='g')?1:(st==='g'&&to==='d')?1:0;
   {const kk=paths[st][to];if((st==='s'||st==='sp')&&kk&&kk.kp)kk.kp[0]=[0,kobaton.position.x,kobaton.position.z,kPivot.rotation.y];}
   if(zm){const kk=paths[st][to],kx=kobaton.position.x,kz=kobaton.position.z;if(kk){kk.kp=[[0,kx,kz,kTargetYaw],[1,kx,kz,kTargetYaw]];kk.still=1;}}   // Kobaton does not move or walk while the camera zooms
   mv={k:paths[st][to],to,t:performance.now()};
   updateNav();
   requestAnimationFrame(tick);
 }
-['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(el)el.addEventListener('click',e=>{e.stopPropagation();if(k==='f'||k==='z')_seenNav.add(st+':'+k);goTo(el.dataset.to);});});
+['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(el)el.addEventListener('click',e=>{e.stopPropagation();goTo(el.dataset.to);});});
 if(navEl.play)navEl.play.addEventListener('click',e=>{e.stopPropagation();if(st==='lp')jumpIn(JG);else if(st==='mp'&&JM.url)jumpIn(JM);else if(st==='gp')jumpIn(JGL);});
 let _bIdx=0;
-if(navEl.btns)navEl.btns.addEventListener('click',e=>{e.stopPropagation();_bIdx=(_bIdx+1)%6;if(st==='lp')pressBtn(_bIdx);else if(st==='mp')G.press(_bIdx%G.btnHits.length);else if(st==='gp')M.press(_bIdx%M.btnHits.length);else if(st==='qp')Q.press(_bIdx%Q.btnHits.length);});
+if(navEl.btns)navEl.btns.addEventListener('click',e=>{e.stopPropagation();_bIdx=(_bIdx+1)%6;if(TINY_SETS[st])pressSt(_bIdx%TINY_SETS[st]().length);});
+
+// optional hand-placed arrow offsets (the ?edit editor lets you drag the arrows; saved in layout.json under "ui")
+const UI_OFF=(LAYOUT&&LAYOUT.ui)||{};
+const _updateNav=updateNav;
+updateNav=function(){_updateNav();const o=UI_OFF[st];if(o)Object.keys(o).forEach(id=>{const el=document.getElementById(id);if(el&&el.style.display!=='none'){el.style.left=(parseFloat(el.style.left||'0')+o[id][0])+'px';el.style.top=(parseFloat(el.style.top||'0')+o[id][1])+'px';}});};
 addEventListener('click',e=>{try{clickScene(e);}catch(err){console.warn('click',err);}try{updateTiny();}catch(err){}});
 function clickScene(e){
   if(e.target.closest&&e.target.closest('#nav-ui'))return;
+  if(window.__editClick&&window.__editClick(e))return;   // ?edit: the gizmo / an editable object took this click
   vgT=0;vidGate(performance.now());   // a click is a user gesture: start the nearby clips now
   if(mv)return;
   ptr.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
@@ -1769,28 +1735,32 @@ function clickScene(e){
   if(st==='c'){if(hit(bioPlaqueMesh,bioHit)||bioNear(e.clientX,e.clientY))to='cp';}
   else if(st==='l'){if(hit(lHit))to='lp';}
   else if(st==='m'){if(hit(G.hit))to='mp';}
-  else if(st==='s'){if(hit(sHit,sPlaque))to='sp';}
+  else if(st==='s'){if(hit(sHit))to='sp';}
+  else if(st==='d'){if(hit(dHit))to='dp';}
+  else if(st==='e'){if(hit(eHit))to='ep';}
+  else if(st==='dp')to='d';
+  else if(st==='ep')to='e';
   else if(st==='g'){if(hit(M.hit))to='gp';}
   else if(st==='q'){if(hit(Q.hit))to='qp';}
   else if(st==='r'){if(hit(plaqueMesh,rHit))to='rp';}
   else if(st==='cp')to='c';
-  else if(st==='qp'){const h=ray.intersectObjects(Q.btnHits)[0];if(h){Q.press(h.object.userData.i);return;}to='q';}
+  else if(st==='qp'){const h=ray.intersectObjects(Q.btnHits)[0];if(h){pressSt(h.object.userData.i);return;}to='q';}
   else if(st==='mp'){
     const h=ray.intersectObjects(G.btnHits)[0];
-    if(h){G.press(h.object.userData.i);return;}
+    if(h){pressSt(h.object.userData.i);return;}
     if(hit(G.screen,G.mat)){if(JM.url)jumpIn(JM);return;}
     to='m';
   }
   else if(st==='sp')to='s';
   else if(st==='gp'){
     const h=ray.intersectObjects(M.btnHits)[0];
-    if(h){M.press(h.object.userData.i);return;}
+    if(h){pressSt(h.object.userData.i);return;}
     if(hit(M.screen,M.mat)){jumpIn(JGL);return;}
     to='g';
   }
   else if(st==='lp'){
     const h=ray.intersectObjects(btnHits)[0];
-    if(h){pressBtn(h.object.userData.i);return;}
+    if(h){pressSt(h.object.userData.i);return;}
     if(hit(vidScreen,vidMat)){jumpIn(JG);return;}
     to='l';
   }
@@ -1811,6 +1781,288 @@ addEventListener('resize',()=>{size('resize');fitNav();bioFrame();updateNav();})
 pose(ENT,0,false);lx=cam.position.x;lz=cam.position.z;size('init');updateNav();
 try{const nv=performance.getEntriesByType('navigation')[0],fl=sessionStorage.getItem('kobJump');sessionStorage.removeItem('kobJump');if(fl&&nv&&nv.type==='back_forward'){const c=fl==='g'?JGL:fl==='m'?JM:JG;st=c.st;pose(c.pose,1,false);lx=cam.position.x;lz=cam.position.z;jumpOut(c);}}catch(e){}
 
+// ---- ?edit: visual layout editor (Unity-style transform gizmo). Opened by Edit_Gallery.command.
+// W / E / R = move / rotate / scale, X = snap (0.1 m / 15°), G = grid, Esc = deselect.
+// Select by clicking something or from the list. Export writes layout.json (+ lights.json), Bake lights re-bakes the lightmaps.
+(function(){
+  if(!EDIT)return;
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js';
+  s.onload=start;s.onerror=()=>console.warn('edit mode: TransformControls failed to load (offline?)');
+  document.head.appendChild(s);
+
+  function start(){
+    const tc=new T.TransformControls(cam,ren.domElement);tc.size=.9;scene.add(tc);
+    const grid=new T.GridHelper(140,140,0x6f93b8,0x39506a);grid.position.y=F+.04;grid.material.transparent=true;grid.material.opacity=.5;scene.add(grid);
+    if(typeof LAMP_GLOBES!=='undefined')LAMP_GLOBES.forEach(g=>g.visible=false);   // light markers replace the lamp globes while editing
+    const ray=new T.Raycaster(),ptr=new T.Vector2();
+    let sel=null,box=null,dragging=false,consume=false,snap=true,LIGHT_CFG=null;
+
+    // ---------------- panel ----------------
+    const css=document.createElement('style');
+    css.textContent='#edit-ui button{padding:3px 6px;background:#1b2838;color:#cfe0f2;border:1px solid #33506e;border-radius:4px;cursor:pointer;font:inherit}#edit-ui button:hover{background:#243a52}#edit-ui select:focus,#edit-ui button:focus,#edit-ui input:focus{outline:1px solid #35e0ff}';
+    document.head.appendChild(css);
+    const ui=document.createElement('div');ui.id='edit-ui';
+    ui.style.cssText='position:fixed;right:14px;top:14px;z-index:30;width:264px;max-height:calc(100vh - 28px);overflow:auto;background:rgba(10,15,23,.9);color:#e8eef6;font:12px/1.45 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:8px;backdrop-filter:blur(8px);user-select:none';
+    ui.innerHTML='<div style="font-weight:700;letter-spacing:.06em;margin-bottom:6px">LAYOUT EDITOR <span style="opacity:.45;font-weight:400">?edit</span></div>'
+      +'<select id="ed-stage" title="jump to a stage" style="width:100%;background:#0b1220;color:#dfe8f2;border:1px solid #2a3a50;border-radius:4px;font:11px ui-monospace,Menlo;margin-bottom:6px"></select>'
+      +'<div id="ed-modes" style="display:flex;gap:4px;margin-bottom:6px"></div>'
+      +'<label style="display:block;margin-bottom:4px"><input id="ed-ui" type="checkbox" checked> show UI arrows</label>'
+      +'<label style="display:block;margin-bottom:6px"><input id="ed-snap" type="checkbox" checked> snap (0.1 m / 15°)</label>'
+      +'<select id="ed-list" size="9" style="width:100%;background:#0b1220;color:#dfe8f2;border:1px solid #2a3a50;border-radius:4px;font:11px ui-monospace,Menlo;margin-bottom:6px"></select>'
+      +'<div id="ed-info" style="white-space:pre;font-size:11px;opacity:.85;min-height:3.3em;margin-bottom:6px">nothing selected</div>'
+      +'<button id="ed-focus" style="width:100%;margin-bottom:6px;display:none">Focus selected</button>'
+      +'<div id="ed-fields" style="margin-bottom:6px"></div>'
+      +'<div style="display:flex;gap:4px"><button id="ed-export" style="flex:1">Export</button><button id="ed-bake" style="flex:1">Bake lights</button></div>'
+      +'<button id="ed-reset" style="margin-top:4px;width:100%">Reset all</button>'
+      +'<div id="ed-status" style="margin-top:6px;font-size:10px;opacity:.7;min-height:2em"></div>'
+      +'<div style="margin-top:4px;opacity:.5;font-size:10px">W move · E rotate · R scale · X snap · G grid · Esc deselect<br>Right-drag look · WASD fly · Shift fast · wheel dolly<br>Click a plaque, a button row, the bio stand, the golem, a Kobaton spot or a light marker.<br>Export = write the files, Bake lights = re-bake the lightmaps and reload.</div>';
+    document.body.appendChild(ui);
+
+    const list=ui.querySelector('#ed-list'),info=ui.querySelector('#ed-info'),fieldsHost=ui.querySelector('#ed-fields'),statusEl=ui.querySelector('#ed-status');
+    const status=m=>{statusEl.textContent=m;};
+    const modeBar=ui.querySelector('#ed-modes');
+    [['translate','Move W'],['rotate','Rotate E'],['scale','Scale R']].forEach(([m,label])=>{const b=document.createElement('button');b.dataset.mode=m;b.textContent=label;b.style.flex='1';b.onclick=()=>setMode(m);modeBar.appendChild(b);});
+    function setMode(m){tc.setMode(m);[...modeBar.children].forEach(b=>b.style.background=b.dataset.mode===m?'#2a4a6a':'');}
+    setMode('translate');
+    function applySnap(){tc.setTranslationSnap(snap?.1:null);tc.setRotationSnap(snap?T.Math.DEG2RAD*15:null);tc.setScaleSnap(snap?.1:null);}
+    applySnap();
+
+    // ---------------- camera stages: jump to any room / zoomed view the gallery uses ----------------
+    const STAGES=[['Outside (intro)','o'],['Lobby centre','c'],['Left bay (video)','l'],['Statue room','s'],['Mika.exe','m'],['Golem room','d'],['Guilty Lane','g'],['Dance room','e'],['Squid Simulator','q'],['Skeleton','r'],['Zoom: bio plaque','cp'],['Zoom: video plaque','lp'],['Zoom: mika plaque','mp'],['Zoom: guilty plaque','gp'],['Zoom: squid plaque','qp'],['Zoom: skeleton plaque','rp'],['Zoom: statue room','sp'],['Zoom: golem room','dp'],['Zoom: dance room','ep']];
+    const stagePose=k=>k==='o'?ENT[0].slice(1):ZREST[k]||({cp:CP[1],lp:LP[1],mp:MP[1],gp:GP[1],qp:QP[1],rp:RP[1],sp:SP[1],dp:DP[1],ep:EP[1]})[k]||null;
+    const stageSel=ui.querySelector('#ed-stage');
+    STAGES.forEach(([label,k])=>{const o=document.createElement('option');o.value=k;o.textContent=label;stageSel.appendChild(o);});
+    stageSel.value=st;
+    stageSel.addEventListener('change',()=>{
+      const k=stageSel.value,p=stagePose(k);if(!p)return;
+      mv=null;st=k;
+      cam.position.set(p[0],p[1],p[2]);cam.rotation.y=p[3]||0;cam.rotation.x=p[4]||0;cam.rotation.z=0;
+      updateNav();status('stage: '+k);
+    });
+    ui.querySelector('#ed-ui').addEventListener('change',e=>{const nu=document.getElementById('nav-ui');nu.style.display=e.target.checked?'':'none';if(e.target.checked)updateNav();});
+
+    // ---------------- list + fields ----------------
+    function fillList(){
+      const prev=list.value;list.innerHTML='';
+      const groups={};
+      EDIT_TARGETS.forEach(t=>{const g=t.name.split('.')[0];(groups[g]=groups[g]||[]).push(t);});
+      Object.keys(groups).forEach(g=>{const og=document.createElement('optgroup');og.label=g;groups[g].forEach(t=>{const o=document.createElement('option');o.value=t.name;o.textContent=t.name;og.appendChild(o);});list.appendChild(og);});
+      if(prev&&EDIT_TARGETS.some(t=>t.name===prev))list.value=prev;
+    }
+    const val=t=>{const v=t.read?t.read():objTransform(t.obj);return{position:v.position.map(n=>+n.toFixed(2)),rotation:(v.rotation||[0,0,0]).map(n=>+n.toFixed(2)),scale:(v.scale||[1,1,1]).map(n=>+n.toFixed(2))};};
+    function showInfo(){if(!sel){info.textContent='nothing selected';return;}const v=val(sel);info.textContent='pos   '+v.position.join(', ')+'\nrot   '+v.rotation.join(', ')+'\nscale '+v.scale.join(', ');}
+    function showFields(){
+      fieldsHost.innerHTML='';
+      if(!sel||!sel.fields)return;
+      sel.fields.forEach(f=>{
+        const rowEl=document.createElement('label');rowEl.style.cssText='display:flex;align-items:center;gap:6px;margin:2px 0';
+        const nm=document.createElement('span');nm.textContent=f.label;nm.style.cssText='flex:0 0 78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.75';
+        const inp=document.createElement('input');
+        if(f.type==='color'){inp.type='color';inp.value=f.get();inp.style.cssText='flex:1;height:18px;padding:0;border:none;background:none';}
+        else{inp.type=f.type==='range'?'range':'number';if(f.min!==undefined)inp.min=f.min;if(f.max!==undefined)inp.max=f.max;inp.step=f.step!==undefined?f.step:'any';inp.value=f.get();inp.style.cssText='flex:1;min-width:0';}
+        inp.addEventListener('input',()=>{const v=f.type==='color'?inp.value:inp.value===''?null:+inp.value;f.set(v);showInfo();});
+        rowEl.appendChild(nm);rowEl.appendChild(inp);fieldsHost.appendChild(rowEl);
+      });
+    }
+    function select(t){
+      sel=t;
+      ui.querySelector('#ed-focus').style.display=t?'':'none';
+      if(!t){tc.detach();if(box){scene.remove(box);box.geometry.dispose();box.material.dispose();box=null;}list.value='';showInfo();showFields();return;}
+      if(t.movable===false)tc.detach();else tc.attach(t.obj);
+      list.value=t.name;
+      if(!box){box=new T.BoxHelper(t.obj,0x35e0ff);box.material.depthTest=false;box.material.transparent=true;box.material.opacity=.9;box.renderOrder=40;scene.add(box);}else box.setFromObject(t.obj);
+      showInfo();showFields();
+    }
+    list.addEventListener('change',()=>select(EDIT_TARGETS.find(t=>t.name===list.value)||null));
+    ui.querySelector('#ed-focus').onclick=()=>{
+      if(!sel)return;
+      const p=new T.Vector3();new T.Box3().setFromObject(sel.obj).getCenter(p);
+      const dir=new T.Vector3().subVectors(cam.position,p);
+      if(dir.lengthSq()<1e-4)dir.set(0,0,1);
+      cam.position.copy(p).addScaledVector(dir.normalize(),3.2);cam.position.y+=.4;
+      cam.lookAt(p);status('focused '+sel.name);
+    };
+    tc.addEventListener('objectChange',showInfo);
+    tc.addEventListener('dragging-changed',e=>{dragging=e.value;if(!dragging)consume=true;});
+    PRE.push(()=>{if(box&&sel)box.setFromObject(sel.obj);});
+
+    // ---------------- click to select ----------------
+    function pick(e){
+      ptr.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+      ray.setFromCamera(ptr,cam);
+      const hits=ray.intersectObjects(EDIT_TARGETS.map(t=>t.obj).filter(o=>o.visible),true);
+      for(const h of hits){let o=h.object;while(o){const t=EDIT_TARGETS.find(x=>x.obj===o);if(t)return t;o=o.parent;}}
+      return null;
+    }
+    window.__editClick=e=>{
+      if(e.target&&e.target.closest&&e.target.closest('#edit-ui'))return true;
+      if(consume){consume=false;return true;}
+      if(dragging||tc.axis)return true;
+      select(pick(e));   // click empty space = deselect, like Unity; the nav system never runs while editing
+      return true;
+    };
+    window.__editSelect=select;
+
+    // ---------------- free camera: right-drag looks, WASD flies, wheel dollies ----------------
+    const cvs=ren.domElement,keys={},_flyF=new T.Vector3(),_flyR=new T.Vector3();
+    let looking=false,lx0=0,ly0=0;
+    cvs.addEventListener('contextmenu',e=>e.preventDefault());
+    cvs.addEventListener('pointerdown',e=>{if(e.button!==2)return;looking=true;lx0=e.clientX;ly0=e.clientY;try{cvs.setPointerCapture(e.pointerId);}catch(err){}});
+    addEventListener('pointerup',e=>{if(e.button===2)looking=false;});
+    addEventListener('pointermove',e=>{
+      if(!looking)return;
+      cam.rotation.y-=(e.clientX-lx0)*.003;
+      cam.rotation.x=Math.max(-1.5,Math.min(1.5,cam.rotation.x-(e.clientY-ly0)*.003));
+      lx0=e.clientX;ly0=e.clientY;
+    });
+    addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;keys[e.code]=true;});
+    addEventListener('keyup',e=>{keys[e.code]=false;});
+    addEventListener('blur',()=>{for(const k in keys)keys[k]=false;looking=false;});
+    addEventListener('wheel',e=>{if(mv)return;cam.getWorldDirection(_flyF);cam.position.addScaledVector(_flyF,-Math.sign(e.deltaY)*1.1);},{passive:true});
+    PRE.push(()=>{
+      if(mv)return;   // a path animation owns the camera
+      const sp=(keys.ShiftLeft||keys.ShiftRight?3:1)*.1*DT;
+      cam.getWorldDirection(_flyF);
+      _flyR.crossVectors(_flyF,cam.up).normalize();
+      if(keys.KeyW)cam.position.addScaledVector(_flyF,sp);
+      if(keys.KeyS)cam.position.addScaledVector(_flyF,-sp);
+      if(keys.KeyD)cam.position.addScaledVector(_flyR,sp);
+      if(keys.KeyA)cam.position.addScaledVector(_flyR,-sp);
+    });
+
+    // ---------------- keys ----------------
+    addEventListener('keydown',e=>{
+      const tag=(e.target&&e.target.tagName)||'';
+      if(/INPUT|SELECT|TEXTAREA/.test(tag))return;
+      if(looking||(e.buttons&2))return;   // right mouse held = flying, not switching gizmo modes
+      const k=e.key.toLowerCase();
+      if(k==='escape')select(null);
+      else if(k==='w')setMode('translate');
+      else if(k==='e')setMode('rotate');
+      else if(k==='r')setMode('scale');
+      else if(k==='x'){snap=!snap;ui.querySelector('#ed-snap').checked=snap;applySnap();}
+      else if(k==='g'){grid.visible=!grid.visible;}
+    });
+    ui.querySelector('#ed-snap').addEventListener('change',e=>{snap=e.target.checked;applySnap();});
+
+    // drag the nav arrows themselves; their offset per state is saved in layout.json under "ui"
+    ['nav-l','nav-r','nav-f','nav-z','nav-b','nav-play','nav-btns'].forEach(id=>{
+      const el=document.getElementById(id);if(!el)return;
+      el.addEventListener('pointerdown',e=>{
+        if(el.style.display==='none')return;
+        e.preventDefault();e.stopPropagation();
+        const off=(UI_OFF[st]=UI_OFF[st]||{}),cur=(off[id]=off[id]||[0,0]);
+        const sx=e.clientX,sy=e.clientY,ox=cur[0],oy=cur[1],l0=parseFloat(el.style.left||'0'),t0=parseFloat(el.style.top||'0');
+        let moved=false;
+        const move=ev=>{moved=true;cur[0]=ox+ev.clientX-sx;cur[1]=oy+ev.clientY-sy;el.style.left=(l0+cur[0]-ox)+'px';el.style.top=(t0+cur[1]-oy)+'px';};
+        const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+          if(moved){el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();},{capture:true,once:true});status('arrow moved - Export to save');}};
+        addEventListener('pointermove',move);addEventListener('pointerup',up);
+      });
+    });
+
+    // ---------------- editable lights (tools/lights.json, the file the baker reads) ----------------
+    const cssHex=n=>'#'+((n>>>0)&0xffffff).toString(16).padStart(6,'0');
+    const parseC=v=>typeof v==='number'?v:v.startsWith('0x')?parseInt(v.slice(2),16):parseInt(String(v).replace('#',''),16);
+    const strC=n=>'0x'+n.toString(16).padStart(6,'0');
+    function markerAt(pos,color){
+      const m=new T.Mesh(new T.SphereGeometry(.1,10,8),new T.MeshBasicMaterial({color:parseC(color===undefined||color===null?0xffffff:color),depthTest:false,toneMapped:false}));
+      m.renderOrder=30;m.position.set(pos[0],pos[1],pos[2]);scene.add(m);return m;
+    }
+    function propFields(entry,defaults,mk,withTarget){
+      const fs=[
+        {key:'intensity',label:'Intensity',type:'range',min:0,max:5,step:.05,get:()=>entry.intensity!==undefined?entry.intensity:(defaults&&defaults.intensity!==undefined?defaults.intensity:1),set:v=>{entry.intensity=v;}},
+        {key:'color',label:'Color',type:'color',get:()=>cssHex(parseC(entry.color!==undefined?entry.color:(defaults&&defaults.color!==undefined?defaults.color:'0xffffff'))),set:v=>{entry.color=strC(parseC(v));mk.material.color.set(parseC(v));}}
+      ];
+      if(withTarget&&entry.target)['x','y','z'].forEach((ax,i)=>fs.push({key:'target_'+ax,label:'Target '+ax.toUpperCase(),type:'number',step:.05,get:()=>entry.target[i],set:v=>{if(v!==null)entry.target[i]=v;}}));
+      return fs;
+    }
+    function regLight(name,mk,fields,entry,posKey,movable){
+      editTarget(name,mk,{noLayout:true,noExport:true,marker:true,fields,movable,
+        sync:()=>{if(entry&&posKey)entry[posKey]=[mk.position.x,mk.position.y,mk.position.z];},   // gizmo move -> lights.json value (no other field is rewritten)
+        read:()=>({position:mk.position.toArray(),rotation:[0,0,0],scale:[1,1,1],props:Object.fromEntries(fields.map(f=>[f.key,f.get()]))}),
+        apply:v=>{
+          if(v.position&&entry&&posKey){mk.position.fromArray(v.position);entry[posKey]=[v.position[0],v.position[1],v.position[2]];}
+          if(v.props)fields.forEach(f=>{if(v.props[f.key]!==undefined)f.set(v.props[f.key]);});
+        }});
+    }
+    function loadLights(cfg){
+      LIGHT_CFG=cfg;
+      {const a=cfg.ambient,mk=markerAt([0,F+2.5,-2],a.color);
+        regLight('light.ambient',mk,[
+          {key:'intensity',label:'Intensity',type:'range',min:0,max:2,step:.02,get:()=>a.intensity,set:v=>{a.intensity=v;}},
+          {key:'color',label:'Color',type:'color',get:()=>cssHex(parseC(a.color)),set:v=>{a.color=strC(parseC(v));mk.material.color.set(parseC(v));}},
+          {key:'boost',label:'Ambient boost',type:'number',step:.02,get:()=>cfg.ambient_boost,set:v=>{if(v!==null)cfg.ambient_boost=v;}}
+        ],null,null,false);}
+      (cfg.directional||[]).forEach((d,i)=>{const mk=markerAt(d.position,d.color);regLight('light.'+(d.name||'dir'+i),mk,propFields(d,null,mk,false),d,'position',true);});
+      ((cfg.spots&&cfg.spots.list)||[]).forEach((sp,i)=>{const mk=markerAt(sp.pos,sp.color!==undefined?sp.color:cfg.spots.color);regLight('light.spot.'+(sp.name||i),mk,propFields(sp,cfg.spots,mk,true),sp,'pos',true);});
+      ((cfg.points&&cfg.points.list)||[]).forEach((pt0,i)=>{
+        const pt=Array.isArray(pt0)?(cfg.points.list[i]={pos:pt0}):pt0;   // the baker also accepts a plain [x,y,z]; objects let us edit colour/intensity too
+        const mk=markerAt(pt.pos,pt.color!==undefined?pt.color:cfg.points.color);
+        regLight('light.point.'+(pt.name||i),mk,propFields(pt,cfg.points,mk,true),pt,'pos',true);});
+      fillList();
+    }
+    fetch('tools/lights.json').then(r=>r.ok?r.json():null).then(cfg=>{if(cfg)loadLights(cfg);}).catch(e=>console.warn('edit: lights.json not loaded',e));
+
+    // ---------------- export / bake ----------------
+    const near=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=1e-4);
+    const sameProps=(a,b)=>{a=a||{};b=b||{};const ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;return ka.every(k=>{const x=a[k],y=b[k];return typeof x==='number'&&typeof y==='number'?Math.abs(x-y)<=1e-4:x===y;});};
+    const valsRaw=t=>{const v=t.read?t.read():objTransform(t.obj);return{position:v.position,rotation:v.rotation||[0,0,0],scale:v.scale||[1,1,1],props:v.props||null};};
+    function collect(){   // only targets that differ from their code default are written
+      const targets={};
+      EDIT_TARGETS.filter(t=>!t.noExport).forEach(t=>{
+        const v=valsRaw(t),d=t.def;
+        if(near(v.position,d.position)&&near(v.rotation,d.rotation)&&near(v.scale,d.scale)&&sameProps(v.props,d.props))return;
+        const r4=n=>+n.toFixed(4);
+        const e={position:v.position.map(r4),rotation:v.rotation.map(r4),scale:v.scale.map(r4)};
+        if(v.props){e.props={};Object.keys(v.props).forEach(k=>{const x=v.props[k];e.props[k]=typeof x==='number'?r4(x):x;});}
+        targets[t.name]=e;
+      });
+      const out={version:1,saved:new Date().toISOString(),targets};
+      if(Object.keys(UI_OFF).length)out.ui=UI_OFF;
+      return out;
+    }
+    function download(txt,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},600);}
+    async function post(path,body){
+      const r=await fetch(path,{method:'POST',body});
+      const txt=await r.text();
+      if(!r.ok)throw new Error(txt||('HTTP '+r.status));
+      return txt;
+    }
+    async function doExport(){
+      const txt=JSON.stringify(collect(),null,1)+'\n';
+      let msg;
+      try{await post('/save-layout',txt);msg='layout.json saved';}
+      catch(e){download(txt,'layout.json');msg='layout.json downloaded (server save failed)';}
+      if(LIGHT_CFG){
+        EDIT_TARGETS.forEach(t=>{if(t.sync)t.sync();});   // gizmo moves -> lights.json values
+        const lt=JSON.stringify(LIGHT_CFG,null,1)+'\n';
+        try{await post('/save-lights',lt);msg+=' · lights.json saved';}
+        catch(e){download(lt,'lights.json');msg+=' · lights.json downloaded (server save failed)';}
+      }
+      status(msg);
+    }
+    async function doBake(){
+      if(LIGHT_CFG){
+        EDIT_TARGETS.forEach(t=>{if(t.sync)t.sync();});
+        try{await post('/save-lights',JSON.stringify(LIGHT_CFG,null,1)+'\n');}
+        catch(e){status('could not save lights.json: '+e.message.slice(0,120));return;}
+      }
+      status('baking lights… 30-60 s, the page reloads when it is done');
+      try{await post('/bake','');}
+      catch(e){console.error('bake output:',e.message);status('bake failed: '+e.message.slice(-300));return;}
+      status('baked · reloading…');setTimeout(()=>location.reload(),500);
+    }
+    ui.querySelector('#ed-export').onclick=doExport;
+    ui.querySelector('#ed-bake').onclick=doBake;
+    ui.querySelector('#ed-reset').onclick=()=>{EDIT_TARGETS.forEach(t=>{const d=t.def;if(t.apply)t.apply(d);else{t.obj.position.fromArray(d.position);t.obj.rotation.fromArray(d.rotation);t.obj.scale.fromArray(d.scale);}});showInfo();showFields();status('reset (nothing is saved until Export)');};
+    window.__layout=collect;
+
+    fillList();
+    showInfo();
+  }
+})();
 // ---- AGENT REPORT (the one JSON handoff): on localhost the recorder is always on (add ?noperf to turn it off). On a live site it only runs with ?perf or ?debug. Walk around, then press the Ü key (no button, hidden on purpose, dev only): gallery_report.json (frame times, device, scene, settings, errors, state) is saved in the gallery folder and Downloads. Agents read that file instead of guessing. window.__report() returns the same object. ----
 if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)?!QS.has('noperf'):(QS.has('perf')||QS.has('debug'))){(function(){document.title='[PERF RECORDING] '+document.title;
   const MAXN=40000,tA=new Float32Array(MAXN),dA=new Float32Array(MAXN),rA=new Float32Array(MAXN),xA=new Float32Array(MAXN),zA=new Float32Array(MAXN),cA=new Uint16Array(MAXN),triA=new Uint32Array(MAXN),mvA=new Uint8Array(MAXN),vA=new Int8Array(MAXN),vsA=new Uint8Array(MAXN),sA=[];

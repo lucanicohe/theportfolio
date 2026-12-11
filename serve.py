@@ -1,17 +1,54 @@
 #!/usr/bin/env python3
 """Tiny local web server for the gallery. Unlike 'python3 -m http.server' it supports HTTP Range requests,
 which browsers need to stream, loop and seek video without re-downloading the whole file (big clips stutter otherwise)."""
-import http.server, os, re, socketserver, sys, mimetypes
+import http.server, os, re, socketserver, sys, mimetypes, json, subprocess, shutil
 mimetypes.add_type('model/gltf-binary', '.glb'); mimetypes.add_type('image/webp', '.webp'); mimetypes.add_type('video/mp4', '.mp4')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
+LOCAL_ORIGIN = re.compile(r'^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$')
+
 class H(http.server.SimpleHTTPRequestHandler):
-    def do_POST(self):   # the ?perf recorder posts its report here; it is saved next to index.html
-        if self.path.split('?')[0] != '/perf-report':
-            self.send_error(404); return
+    def _text(self, code, txt):
+        b = txt.encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Content-Length', str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+    def do_POST(self):
+        # local-only editing endpoints, used by the ?edit layout editor (Edit_Gallery.command)
+        path = self.path.split('?')[0]
         n = int(self.headers.get('Content-Length', 0))
-        with open('gallery_perf_report.json', 'wb') as f: f.write(self.rfile.read(n))
-        self.send_response(200); self.send_header('Content-Length', '0'); self.end_headers()
+        body = self.rfile.read(n) if n else b''
+        if path == '/perf-report':   # the ?perf recorder posts its report here; it is saved next to index.html
+            with open('gallery_perf_report.json', 'wb') as f: f.write(body)
+            self._text(200, '')
+            return
+        if path not in ('/save-layout', '/save-lights', '/bake'):
+            self._text(404, 'not found')
+            return
+        origin = self.headers.get('Origin', '')
+        if origin and not LOCAL_ORIGIN.match(origin):   # never let another website drive the local editor
+            self._text(403, 'origin not allowed')
+            return
+        if path == '/bake':
+            venv = os.path.join('tools', '.venv', 'bin', 'python')
+            py = venv if os.path.exists(venv) else sys.executable
+            r = subprocess.run([py, 'tools/bake_lights.py'], capture_output=True, text=True)
+            out = (r.stdout + r.stderr).strip()
+            print('bake:', 'ok' if r.returncode == 0 else 'FAILED')
+            self._text(200 if r.returncode == 0 else 500, out[-4000:])
+            return
+        target = 'layout.json' if path == '/save-layout' else os.path.join('tools', 'lights.json')
+        try:
+            json.loads(body.decode('utf-8'))
+        except Exception as e:
+            self._text(400, 'invalid json: %s' % e)
+            return
+        if os.path.exists(target):
+            shutil.copyfile(target, target + '.previous')   # keep the last good version
+        with open(target, 'wb') as f: f.write(body)
+        self._text(200, 'saved ' + target)
     def send_head(self):
         rng = self.headers.get('Range')
         path = self.translate_path(self.path)
