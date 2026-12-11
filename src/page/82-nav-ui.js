@@ -20,17 +20,7 @@ function placeArr(el,wx,wy,wz){
   el.style.left=Math.round((_pv3.x*0.5+0.5)*innerWidth)+'px';
   el.style.top=Math.round((-_pv3.y*0.5+0.5)*innerHeight)+'px';
 }
-const ZOOM_PT={
-  c:[0.62,F+1.80,-5.50],
-  l:[ZPLAQUE.l-0.35,F+1.3,-5.85],
-  s:[ZPLAQUE.s,F-0.15,-4.5],
-  m:[ZPLAQUE.m-0.35,F+1.3,-5.85],
-  d:[ZPLAQUE.d,F-0.15,-4.5],
-  g:[ZPLAQUE.g-0.35,F+1.3,-5.85],
-  e:[ZPLAQUE.e,F-0.15,-4.5],
-  q:[ZPLAQUE.q-0.35,F+1.3,-5.85],
-  r:[ZPLAQUE.r-0.35,F+1.3,-5.85]
-};
+
 // Sharp museum-signage arrow: flat shaft + angular head, no rounded caps (H = length, t = shaft thickness, tilt = slight human angle in degrees).
 const ARR_CFG={   // sizes are for a 168 px button; fitNav() scales everything to the real button size
   'nav-l':   {H:100,t:27,tilt:0},    // sideways move: straight
@@ -77,17 +67,11 @@ function bioRect(){   // the plaque's frame on screen, in px
   for(const sx of[-1,1])for(const sy of[-1,1]){const v=bioPlaqueMesh.localToWorld(new T.Vector3(sx*w/2,sy*h/2,0)).project(cam),x=(v.x*.5+.5)*innerWidth,y=(-v.y*.5+.5)*innerHeight;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   return {x0,x1,y0,y1};
 }
-function placeBioArrow(el){
-  const r=bioRect(),g=arrowGeo('nav-z','up',false,0,0),e=arrowExt('nav-z','up'),M=10;
-  const c=bioPlaqueMesh.localToWorld(new T.Vector3(0,-bioPlaqueMesh.geometry.parameters.height/2,0)).project(cam);   // bottom middle of the plaque = where the pole is
-  let x=(c.x*.5+.5)*innerWidth-(g.tip[0]+(g.tailL[0]+g.tailR[0])/2)/2,y=r.y1+16-e.miny;   // middle of the (slightly leaning) arrow on the plaque's centre line, 16 px below the frame
-  x=Math.max(NB/2+M,Math.min(innerWidth-NB/2-M,x));y=Math.min(innerHeight-NB/2-M,y);
-  el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
-}
+
 function bioNear(cx,cy){const r=bioRect(),mx=innerHeight*.2,my=innerHeight*.12;return cx>r.x0-mx&&cx<r.x1+mx&&cy>r.y0-my&&cy<r.y1+my;}   // a click close to the plaque counts too
 const TINY_SETS={l:()=>btnHits,lp:()=>btnHits,m:()=>G.btnHits,mp:()=>G.btnHits,g:()=>M.btnHits,gp:()=>M.btnHits,q:()=>Q.btnHits,qp:()=>Q.btnHits};
 const TINY_COLORS={l:()=>BTN.map(q=>q.c),lp:()=>BTN.map(q=>q.c),m:()=>G.colors(),mp:()=>G.colors(),g:()=>M.colors(),gp:()=>M.colors(),q:()=>Q.colors(),qp:()=>Q.colors()};   // each tiny arrow is the colour of its button
-function pressSt(i){_seenNav.add(st+':tiny:'+i);const r=st[0];if(r==='l')pressBtn(i);else if(r==='m')G.press(i);else if(r==='g')M.press(i);else if(r==='q')Q.press(i);}   // a pressed topic button never shows its arrow again
+function pressSt(i){_seenNav.add(st[0]+':tiny:'+i);const r=st[0];if(r==='l')pressBtn(i);else if(r==='m')G.press(i);else if(r==='g')M.press(i);else if(r==='q')Q.press(i);}   // a pressed topic button never shows its arrow again
 const TINY_ACT={l:()=>seqB?BTN.indexOf(seqB):0,lp:()=>seqB?BTN.indexOf(seqB):0,m:()=>G.active(),mp:()=>G.active(),g:()=>M.active(),gp:()=>M.active(),q:()=>Q.active(),qp:()=>Q.active()};   // index of the button that is already pressed: it gets no arrow
 const _seenNav=new Set();
 const tinyEls=[];
@@ -98,7 +82,7 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
   document.documentElement.style.setProperty('--tb',sz+'px');
   const g=arrowGeo('nav-tiny','down',false,sz/2,sz/2,sz),d=arrowPathFromGeo(g);
   cam.updateMatrixWorld();
-  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||h.userData.i===0||_seenNav.has(st+':tiny:'+h.userData.i)){b.style.display='none';return;}   // the Game button starts selected: it never needs an arrow
+  tinyEls.forEach((b,i)=>{const h=hs[i];if(!h||h.userData.i===act||h.userData.i===0||_seenNav.has(st[0]+':tiny:'+h.userData.i)){b.style.display='none';return;}   // the Game button starts selected: it never needs an arrow
     const p=h.getWorldPosition(new T.Vector3()),w=(h.geometry.parameters||{width:1}).width,i0=h.userData.i;b._i=i0;
     const col=(TINY_COLORS[st]?TINY_COLORS[st]():[])[i0];
     _pv3.set(p.x-w/2+(i0?.155:.225),p.y+.34,p.z-.06).project(cam);
@@ -108,11 +92,8 @@ function updateTiny(){   // a tiny arrow above each button you can press (button
 }
 function updateNav(){
   const m=(!mv&&NAV_MAP[st])||{};
-  ['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(!el)return;if(m[k]){el.style.display='flex';el.dataset.to=m[k];}else el.style.display='none';});   // main arrows never disappear: only the topic-button arrows do that
-  if(!mv&&ZOOM_PT[st]){
-    if(st==='c'){setArrDir(navEl.z,'up');placeBioArrow(navEl.z);}
-    else{setArrDir(navEl.z,'up');placeArr(navEl.z,...ZOOM_PT[st]);}   // from below, pointing up at the plaque
-  }
+  ['l','r','f','z','b'].forEach(k=>{const el=navEl[k];if(!el)return;if(m[k]&&!(k==='b'&&st.endsWith('p'))){el.style.display='flex';el.dataset.to=m[k];}else el.style.display='none';});   // no zoom-out arrow: the plaque click zooms back out   // main arrows never disappear: only the topic-button arrows do that
+  if(navEl.z)navEl.z.style.display='none';   // no zoom arrow: the plaque itself is the zoom in / zoom out toggle
   if(navEl.play)navEl.play.style.display='none';   // no jump-in arrow (click the painting itself)
   if(navEl.btns)navEl.btns.style.display='none';   // the one big arrow over the buttons is gone: every button gets its own tiny arrow
   updateTiny();

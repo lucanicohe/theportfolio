@@ -1,14 +1,14 @@
 // ---- EXACT PREVIOUS CAMERA SYSTEM + KOBATON IN FOREGROUND ----
 const Y=F+1.7,YC=F+1.95;
-const ENT=[[0,0,1.73,23.4,0,.1],[.4545,0,1.75,14.3,0,.1],[.6255,0,Y,9.8,0,0],[.78,0,Y,5.6,0,0],[1,0,YC,-1.9,0,-.02]];
-const R=[[0,0,YC,-1.9,0,-.02],[.3,4.0,Y,-1.8,-.22,0],[.7,8.5,Y,-1.7,-.18,0],[1,12,Y,-1.6,0,-.02]];
-const L=[[0,0,YC,-1.9,0,-.02],[.3,-4.0,Y,-1.4,.22,0],[.7,-8.5,Y,-.9,.18,0],[1,-12,Y,-.5,0,0]];
-const BR=[[0,12,Y,-1.6,0,-.02],[.3,8.5,Y,-1.7,.22,0],[.7,4.0,Y,-1.8,.18,0],[1,0,YC,-1.9,0,-.02]];
-const BL=[[0,-12,Y,-.5,0,0],[.3,-8.5,Y,-.9,-.22,0],[.7,-4.0,Y,-1.4,-.18,0],[1,0,YC,-1.9,0,-.02]];
-const OUT=[[0,0,YC,-1.9,0,-.02],[.07,0,Y,-1.7,PI,0],[.261,0,Y,5.6,PI,0],[.392,0,Y,9.8,PI,0],[.533,0,1.75,14.3,PI,.05],[.93,0,1.73,23.4,PI,.1],[1,0,1.73,23.4,0,.1]];
+const ZREST={l:[-12,Y,-1.5,0,.05],s:[-20,Y,-1.5,0,.05],m:[-28,Y,-1.5,0,.05],d:[DX,Y,-2.6,0,.05],g:[-44,Y,-1.5,0,.05],e:[EX,Y,-2.6,0,.05],q:[-60,Y,-1.5,0,.05],c:[0,YC,-2.3,0,-.02],r:[12,Y,-2.2,0,.05]};      // camera rest pose per spot [x,y,z,yaw,pitch]
+const ENT=[[0,0,1.73,23.4,0,.1],[.4545,0,1.75,14.3,0,.1],[.6255,0,Y,9.8,0,0],[.78,0,Y,5.6,0,0],[1,...ZREST.c]];
+const R=[[0,...ZREST.c],[.3,4.0,Y,-1.8,-.22,0],[.7,8.5,Y,-1.7,-.18,0],[1,...ZREST.r]];
+const L=[[0,...ZREST.c],[.3,-4.0,Y,-1.4,.22,0],[.7,-8.5,Y,-.9,.18,0],[1,...ZREST.l]];
+const BR=[[0,...ZREST.r],[.3,8.5,Y,-1.7,.22,0],[.7,4.0,Y,-1.8,.18,0],[1,...ZREST.c]];
+const BL=[[0,...ZREST.l],[.3,-8.5,Y,-.9,-.22,0],[.7,-4.0,Y,-1.4,-.18,0],[1,...ZREST.c]];
+const OUT=[[0,...ZREST.c],[.07,0,Y,-1.7,PI,0],[.261,0,Y,5.6,PI,0],[.392,0,Y,9.8,PI,0],[.533,0,1.75,14.3,PI,.05],[.93,0,1.73,23.4,PI,.1],[1,0,1.73,23.4,0,.1]];
 // ---- ONE recipe for the plaque zoom (left / center / right): camera + Kobaton walk up to the plaque ----
-const ZREST={l:[-12,Y,-.5,0,0],s:[-20,Y,-.5,0,0],m:[-28,Y,-.5,0,0],d:[DX,Y,-1.8,0,0],g:[-44,Y,-.5,0,0],e:[EX,Y,-1.8,0,0],q:[-60,Y,-.5,0,0],c:[0,YC,-1.9,0,-.02],r:[12,Y,-1.6,0,-.02]};      // camera rest pose per spot [x,y,z,yaw,pitch]
-const KREST={l:[-13.8,-3.9,2.35],s:[XN+1.6,-3.4,PI],m:[-29.8,-3.9,2.73],d:[DX+1.6,-3.4,PI],g:[-45.8,-3.9,2.73],e:[EX+1.6,-3.4,PI],q:[-61.8,-3.9,2.73],c:[-2.20,-4.9,2.35],r:[10.1,-3.9,2.35]};     // Kobaton rest spot per spot [x,z,yaw] (the section spots stay in the hall, next to their stand)
+const KREST={l:[-13.8,-4.3,2.35],s:[XN+1.6,-3.4,PI],m:[-29.8,-4.3,2.73],d:[DX+1.6,-3.4,PI],g:[-45.8,-4.3,2.73],e:[EX+1.6,-3.4,PI],q:[-61.8,-4.3,2.73],c:[-2.20,-5.3,2.35],r:[10.1,-4.3,2.35]};     // Kobaton rest spot per spot [x,z,yaw] (the section spots stay in the hall, next to their stand)
 const KREST0=JSON.parse(JSON.stringify(KREST));   // code defaults, kept for the editor's Reset
 Object.keys(KREST).filter(k=>k!=='s').forEach(k=>{const v=layoutEntry('kobaton.rest.'+k);if(v&&v.position){KREST[k][0]=v.position[0];KREST[k][1]=v.position[2];if(v.rotation)KREST[k][2]=v.rotation[1];}});   // layout.json overrides, before the paths copy these values
 const wx=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new T.Vector3()).x;};
